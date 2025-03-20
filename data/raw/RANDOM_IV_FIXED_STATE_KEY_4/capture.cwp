@@ -1,0 +1,28 @@
+[Trace Management]
+tracefile0 = capture_data/traces/config_2025.03.10-20.21.56_0.cfg
+enabled0 = True
+tracefile1 = capture_data/traces/config_2025.03.10-20.21.56_1.cfg
+enabled1 = True
+tracefile2 = capture_data/traces/config_2025.03.10-20.21.56_2.cfg
+enabled2 = True
+tracefile3 = capture_data/traces/config_2025.03.10-20.21.56_3.cfg
+enabled3 = True
+tracefile4 = capture_data/traces/config_2025.03.10-20.21.56_4.cfg
+enabled4 = True
+tracefile5 = capture_data/traces/config_2025.03.10-20.21.57_5.cfg
+enabled5 = True
+tracefile6 = capture_data/traces/config_2025.03.10-20.21.57_6.cfg
+enabled6 = True
+tracefile7 = capture_data/traces/config_2025.03.10-20.21.57_7.cfg
+enabled7 = True
+tracefile8 = capture_data/traces/config_2025.03.10-20.21.57_8.cfg
+enabled8 = True
+tracefile9 = capture_data/traces/config_2025.03.10-20.21.57_9.cfg
+enabled9 = True
+[ChipWhisperer]
+[[General Settings]]
+Project Name = Untitled
+Project File Version = 1.00
+Project Author = Unknown
+Program Name = ChipWhisperer
+Program Version = ""
