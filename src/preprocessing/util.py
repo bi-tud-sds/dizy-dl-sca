@@ -1,3 +1,8 @@
+from dizy import xor_key_part, gen_round_constants, state_to_str, const_add, apply_sbox
+from dizy import Variant
+
+debug = False
+
 def int_to_bytearray(num: int, length_in_bytes: int):
     return bytearray(num.to_bytes(length_in_bytes, byteorder='big'))
 
@@ -39,3 +44,33 @@ def bytearray_to_bits(byte_arr, bit_length):
     
     # Add leading zeros if necessary to match the specified bit length
     return binary_str.zfill(bit_length)
+
+def sbox_output(initial_state: int, key: int, variant: Variant):
+    """Returns the cipher state after the first sbox mapping operation during the cipher initialization phase."""
+    global debug
+    state = initial_state
+    round_constants = gen_round_constants()
+    UPPER_SIZE, LOWER_SIZE = {
+        Variant.DIZY_80: (48, 32),
+        Variant.DIZY_128: (64, 64)
+    }[variant]
+    if debug: print("====== INITIALIZE: Adding upper 'key' part ======")
+    if debug: print(f"State initial: {state_to_str(state, variant)}")
+    # Get Upper Key Part
+    upper = (key >> LOWER_SIZE)
+    state = xor_key_part(state, upper, UPPER_SIZE, variant)
+    if debug: print(f"State after:   {state_to_str(state, variant)}")
+    if debug: print("====== Round 0 OPERATION: Adding Round Constant ======")
+    if debug: print(f"Input state: {state_to_str(state, variant)}")
+    state = const_add(state, round_constants[0], variant)
+    if debug: print(f"Output state: {state_to_str(state, variant)}")
+    if debug: print("====== Round 0 OPERATION: Sbox ======")
+    if debug: print(f"Input state: {state_to_str(state, variant)}")
+    state = apply_sbox(state, variant)
+    if debug: print(f"Output state: {state_to_str(state, variant)}")
+    return state
+
+def extract_groups(state, variant):
+    "Returns a list of 5-bit groups of the input state."
+    no_groups = variant.get_state_size() // 5
+    return [(state >> (i * 5)) & 0b11111 for i in range(no_groups)]
