@@ -163,4 +163,45 @@ try:
 except FileNotFoundError:
     print("\nPer-head accuracy history file not found. Ensure training has been run and history is saved.")
 
+# Plot Per-Head Validation Accuracy Evolution in subplots
+try:
+    with open('val_accuracy_per_head_history.pkl', 'rb') as f:
+        val_accuracy_per_head_history = pickle.load(f)
+    if val_accuracy_per_head_history:
+        num_epochs = len(val_accuracy_per_head_history)
+        num_heads = len(val_accuracy_per_head_history[0])
+        epochs = range(1, num_epochs + 1)
+
+        # Create a 4x8 grid of subplots
+        fig, axes = plt.subplots(4, 8, figsize=(20, 12), sharex=True, sharey=True)
+        fig.suptitle('Validation Accuracy per Head Over Epochs', fontsize=16)
+
+        for head in range(num_heads):
+            row = head // 8
+            col = head % 8
+            ax = axes[row, col]
+            head_accuracy = [epoch_data[head] for epoch_data in val_accuracy_per_head_history]
+            ax.plot(epochs, head_accuracy, label=f'Head {head}')
+            ax.axhline(y=0.03125, color='r', linestyle='--', label='Random Guessing (3.125%)')
+            ax.set_title(f'Head {head}', fontsize=10)
+            ax.grid(True)
+
+        # Set common labels
+        for ax in axes[-1, :]:
+            ax.set_xlabel('Epoch')
+        for ax in axes[:, 0]:
+            ax.set_ylabel('Accuracy')
+
+        # Add a single legend for the entire figure
+        handles, labels = axes[0, 0].get_legend_handles_labels()
+        fig.legend(handles, labels, loc='upper right')
+
+        plt.tight_layout(rect=[0, 0, 1, 0.95])  # Adjust layout to fit suptitle
+        plt.savefig('accuracy_per_head_evolution_subplotsp.png')
+        plt.close()
+    else:
+        print("\nPer-head accuracy history not available.")
+except FileNotFoundError:
+    print("\nPer-head accuracy history file not found. Ensure training has been run and history is saved.")
+
 print("\nEvaluation complete. Check saved plots: accuracy_per_head.png, f1_per_head.png, loss_plot.png, accuracy_plot.png, accuracy_per_head_evolution.png")
