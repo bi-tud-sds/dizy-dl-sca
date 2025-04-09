@@ -3,7 +3,7 @@ import torch.nn as nn
 import torch.optim as optim
 from model import DizyModel
 from data_loader import get_dataloaders
-from config import LEARNING_RATE, NUM_EPOCHS, EARLY_STOPPING_PATIENCE, MODEL_SAVE_PATH
+from config import LEARNING_RATE, FINE_TUNE_LR, NUM_EPOCHS, EARLY_STOPPING_PATIENCE, MODEL_SAVE_PATH, FINE_TUNE_EPOCHS, FINE_TUNED_MODEL_SAVE_PATH, FINE_TUNE_EARLY_STOPPING_PATIENCE
 import pickle
 
 # Set device
@@ -102,3 +102,83 @@ with open('val_accuracy_per_head_history.pkl', 'wb') as f:
     pickle.dump(val_accuracy_per_head_history, f)
 
 # After training, the best model is saved to MODEL_SAVE_PATH
+
+# Fine-tuning phase
+print("Starting fine-tuning phase...")
+
+# Freeze the backbone parameters
+for name, param in model.named_parameters():
+    if 'heads' not in name:
+        param.requires_grad = False
+
+# Fine-tune each head individually
+for head_idx in range(32):
+    print(f"Fine-tuning head {head_idx}")
+
+    # Unfreeze the current head's parameters
+    for param in model.heads[head_idx].parameters():
+        param.requires_grad = True
+
+    # Create optimizer for this head only
+    optimizer = optim.Adam(model.heads[head_idx].parameters(), lr=FINE_TUNE_LR)
+
+    # Initialize history lists for this head
+    fine_tune_val_loss_history = []
+    fine_tune_val_accuracy_history = []
+
+    best_head_val_loss = float('inf')
+    patience_counter = 0
+
+    for epoch in range(FINE_TUNE_EPOCHS):
+        model.train()
+        for power_traces, targets in train_loader:
+            power_traces, targets = power_traces.to(device), targets.to(device)
+            optimizer.zero_grad()
+            outputs = model(power_traces)  # Shape: (batch_size, 32, 32)
+            outputs_head = outputs[:, head_idx, :]  # Shape: (batch_size, 32)
+            targets_head = targets[:, head_idx]     # Shape: (batch_size)
+            loss = criterion(outputs_head, targets_head)
+            loss.backward()
+            optimizer.step()
+
+        # Validate on this head
+        model.eval()
+        with torch.no_grad():
+            val_loss = 0
+            correct = 0
+            total = 0
+            for power_traces, targets in val_loader:
+                power_traces, targets = power_traces.to(device), targets.to(device)
+                outputs = model(power_traces)
+                outputs_head = outputs[:, head_idx, :]
+                targets_head = targets[:, head_idx]
+                loss = criterion(outputs_head, targets_head)
+                val_loss += loss.item() * power_traces.size(0)
+                preds = torch.argmax(outputs_head, dim=1)
+                correct += (preds == targets_head).sum().item()
+                total += targets_head.size(0)
+            val_loss /= len(val_loader.dataset)
+            val_accuracy = correct / total
+            fine_tune_val_loss_history.append(val_loss)
+            fine_tune_val_accuracy_history.append(val_accuracy)
+            print(f"Head {head_idx}, Fine-tune Epoch {epoch+1}, Val Loss: {val_loss:.4f}, Val Accuracy: {val_accuracy:.4f}")
+
+        # Early stopping for this head
+        if val_loss < best_head_val_loss:
+            best_head_val_loss = val_loss
+            patience_counter = 0
+        else:
+            patience_counter += 1
+            if patience_counter >= FINE_TUNE_EARLY_STOPPING_PATIENCE:
+                print(f'Early stopping for head {head_idx}')
+                break
+
+    # Save fine-tuning history for this head
+    with open(f'fine_tune_val_loss_head_{head_idx}.pkl', 'wb') as f:
+        pickle.dump(fine_tune_val_loss_history, f)
+    with open(f'fine_tune_val_accuracy_head_{head_idx}.pkl', 'wb') as f:
+        pickle.dump(fine_tune_val_accuracy_history, f)
+
+# Save the fine-tuned model
+torch.save(model.state_dict(), FINE_TUNED_MODEL_SAVE_PATH)
+print("Fine-tuning complete. Model saved to 'best_fine_tuned_model.pth'")
