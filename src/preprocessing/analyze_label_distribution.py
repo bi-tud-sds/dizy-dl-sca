@@ -1,7 +1,9 @@
+import os
 import numpy as np
 import matplotlib.pyplot as plt
+from config.config import RESULTS_DIR
 
-def plot_label_distributions(data_path='extended_data.npy', sample_size=10000):
+def analyze(data_path, logger, sample_size=10000):
     """
     Analyzes and plots the distribution of each label column (sbox_out_grp0 to sbox_out_grp31)
     from the dataset to check for uniformity.
@@ -15,7 +17,7 @@ def plot_label_distributions(data_path='extended_data.npy', sample_size=10000):
 
     # Get the total number of traces
     n_traces = data.shape[0]
-    print(f"Total number of traces in the dataset: {n_traces}")
+    logger.info(f"Total number of traces in the dataset: {n_traces}")
 
     # Ensure the sample size does not exceed the dataset size
     sample_size = min(sample_size, n_traces)
@@ -31,7 +33,7 @@ def plot_label_distributions(data_path='extended_data.npy', sample_size=10000):
 
     # Calculate the expected count for a uniform distribution
     expected_count = sample_size / 32
-    print(f"Expected frequency per value (uniform distribution): {expected_count:.2f}")
+    logger.info(f"Expected frequency per value (uniform distribution): {expected_count:.2f}")
 
     # Loop over each label column
     for i in range(32):
@@ -75,12 +77,11 @@ def plot_label_distributions(data_path='extended_data.npy', sample_size=10000):
     plt.tight_layout(rect=[0.05, 0.05, 0.95, 0.95])
 
     # Save the figure to a file
-    output_file = 'label_distributions.png'
+    directory_name = 'preprocessing'
+    os.makedirs(os.path.join(RESULTS_DIR, directory_name), exist_ok=True)
+    output_file = os.path.join(RESULTS_DIR, directory_name, 'label_distributions.png')
     plt.savefig(output_file, dpi=300)
-    print(f"Plot saved to '{output_file}'")
+    logger.info(f"Plot saved to '{output_file}'")
 
     # Close the figure to free memory
     plt.close()
-
-if __name__ == "__main__":
-    plot_label_distributions()

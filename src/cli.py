@@ -3,7 +3,7 @@ import argparse
 import os
 from src.logger import setup_logger
 from config.config import LOG_DIR, DATA_RAW_DIR, DATA_PROCESSED_DIR
-from src.preprocessing import convert_to_npy, calculate_sbox_output
+from src.preprocessing import convert_to_npy, calculate_sbox_output, analyze_label_distribution
 
 def main():
     parser = argparse.ArgumentParser(description="DIZY SCA Pipeline")
@@ -22,8 +22,8 @@ def main():
         logger.info("Starting preprocessing")
         convert_to_npy.convert(os.path.join(DATA_RAW_DIR, args.proj_name), args.output_path, logger)
         calculate_sbox_output.calculate(args.output_path, logger)
-        # if args.analyze_labels:
-        #     analyze_label_distribution.analyze(args.output_path, logger)
+        if args.analyze_labels:
+            analyze_label_distribution.analyze(os.path.join(DATA_PROCESSED_DIR, 'extended_data.npy'), logger)
         logger.info("Preprocessing completed")
 
 if __name__ == "__main__":
