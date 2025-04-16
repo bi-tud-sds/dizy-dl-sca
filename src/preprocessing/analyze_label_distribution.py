@@ -2,6 +2,7 @@ import os
 import numpy as np
 import matplotlib.pyplot as plt
 from config.config import RESULTS_DIR
+from datetime import datetime
 
 def analyze(data_path, logger, sample_size=10000):
     """
@@ -78,8 +79,9 @@ def analyze(data_path, logger, sample_size=10000):
 
     # Save the figure to a file
     directory_name = 'preprocessing'
+    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
     os.makedirs(os.path.join(RESULTS_DIR, directory_name), exist_ok=True)
-    output_file = os.path.join(RESULTS_DIR, directory_name, 'label_distributions.png')
+    output_file = os.path.join(RESULTS_DIR, directory_name, f'{timestamp}_label_distributions.png')
     plt.savefig(output_file, dpi=300)
     logger.info(f"Plot saved to '{output_file}'")
 
