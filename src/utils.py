@@ -1,7 +1,22 @@
+import numpy as np
 from dizy import xor_key_part, gen_round_constants, state_to_str, const_add, apply_sbox
 from dizy import Variant
+import os
+from datetime import datetime
+from config.config import MODELS_DIR, MODEL_SAVE_PREFIX, SEPARATE_MODEL_SAVE_PREFIX
 
 debug = False
+
+def get_model_dir(model_type, timestamp=None):
+    """Return the model directory path based on type and timestamp."""
+    prefix = MODEL_SAVE_PREFIX if model_type == "default" else SEPARATE_MODEL_SAVE_PREFIX
+    if timestamp:
+        return os.path.join(MODELS_DIR, f"{prefix}{timestamp}")
+    model_dirs = [d for d in os.listdir(MODELS_DIR) if d.startswith(prefix)]
+    if not model_dirs:
+        return None
+    latest = max(model_dirs, key=lambda d: datetime.strptime(d[len(prefix):], '%Y%m%d_%H%M%S'))
+    return os.path.join(MODELS_DIR, latest)
 
 def int_to_bytearray(num: int, length_in_bytes: int):
     return bytearray(num.to_bytes(length_in_bytes, byteorder='big'))
@@ -74,3 +89,30 @@ def extract_groups(state, variant):
     "Returns a list of 5-bit groups of the input state."
     no_groups = variant.get_state_size() // 5
     return [(state >> (i * 5)) & 0b11111 for i in range(no_groups)]
+
+def compute_norm_params(power_traces):
+    """Compute mean and standard deviation for each sample point across all traces.
+    
+    Args:
+        power_traces (np.ndarray): Array of shape (n_traces, 150)
+    
+    Returns:
+        tuple: (mean, std), each of shape (150,)
+    """
+    mean = np.mean(power_traces, axis=0)
+    std = np.std(power_traces, axis=0)
+    std = np.where(std == 0, 1e-8, std)  # Avoid division by zero
+    return mean, std
+
+def normalize(power_traces, mean, std):
+    """Normalize power traces using given mean and standard deviation.
+    
+    Args:
+        power_traces (np.ndarray): Array of shape (n_traces, 150)
+        mean (np.ndarray): Array of shape (150,)
+        std (np.ndarray): Array of shape (150,)
+    
+    Returns:
+        np.ndarray: Normalized traces of shape (n_traces, 150)
+    """
+    return (power_traces - mean) / std
