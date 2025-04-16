@@ -1,6 +1,5 @@
 import numpy as np
-from dizy import xor_key_part, gen_round_constants, state_to_str, const_add, apply_sbox
-from dizy import Variant
+from src.dizy import Variant, xor_key_part, gen_round_constants, state_to_str, const_add, apply_sbox
 import os
 from datetime import datetime
 from config.config import MODELS_DIR, MODEL_SAVE_PREFIX, SEPARATE_MODEL_SAVE_PREFIX
