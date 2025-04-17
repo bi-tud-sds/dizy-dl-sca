@@ -44,7 +44,8 @@ def main():
                 LEARNING_RATE,
                 FINE_TUNE_LR,
                 EARLY_STOPPING_PATIENCE,
-                FINE_TUNE_EARLY_STOPPING_PATIENCE
+                FINE_TUNE_EARLY_STOPPING_PATIENCE,
+                logger
             )
         # elif args.model_type == "separate":
         #     if args.group_idx is not None:

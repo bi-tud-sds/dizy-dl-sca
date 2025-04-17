@@ -13,7 +13,8 @@ def train_default_model(
     lr,
     fine_tune_lr,
     early_stopping_patience,
-    fine_tune_early_stopping_patience
+    fine_tune_early_stopping_patience,
+    logger
 ):
     # Set device
     device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
@@ -91,7 +92,7 @@ def train_default_model(
         per_head_accuracy = [per_head_correct[head] / per_head_total[head] for head in range(32)]
         val_accuracy_per_head_history.append(per_head_accuracy)
 
-        print(f'Epoch {epoch+1}/{num_epochs}, Train Loss: {train_loss:.4f}, Val Loss: {val_loss:.4f}, Val Accuracy: {val_accuracy:.4f}')
+        logger.info(f'Epoch {epoch+1}/{num_epochs}, Train Loss: {train_loss:.4f}, Val Loss: {val_loss:.4f}, Val Accuracy: {val_accuracy:.4f}')
 
         # Early stopping
         if val_loss < best_val_loss:
@@ -101,7 +102,7 @@ def train_default_model(
         else:
             patience_counter += 1
             if patience_counter >= early_stopping_patience:
-                print('Early stopping')
+                logger.info('Early stopping')
                 break
 
     # Save history for plotting
@@ -117,7 +118,7 @@ def train_default_model(
     # After training, the best model is saved to MODEL_SAVE_PATH
 
     # Fine-tuning phase
-    print("Starting fine-tuning phase...")
+    logger.info("Starting fine-tuning phase...")
 
     # Freeze the backbone parameters
     for name, param in model.named_parameters():
@@ -126,7 +127,7 @@ def train_default_model(
 
     # Fine-tune each head individually
     for head_idx in range(32):
-        print(f"Fine-tuning head {head_idx}")
+        logger.info(f"Fine-tuning head {head_idx}")
 
         # Unfreeze the current head's parameters
         for param in model.heads[head_idx].parameters():
@@ -174,7 +175,7 @@ def train_default_model(
                 val_accuracy = correct / total
                 fine_tune_val_loss_history.append(val_loss)
                 fine_tune_val_accuracy_history.append(val_accuracy)
-                print(f"Head {head_idx}, Fine-tune Epoch {epoch+1}, Val Loss: {val_loss:.4f}, Val Accuracy: {val_accuracy:.4f}")
+                logger.info(f"Head {head_idx}, Fine-tune Epoch {epoch+1}, Val Loss: {val_loss:.4f}, Val Accuracy: {val_accuracy:.4f}")
 
             # Early stopping for this head
             if val_loss < best_head_val_loss:
@@ -183,7 +184,7 @@ def train_default_model(
             else:
                 patience_counter += 1
                 if patience_counter >= fine_tune_early_stopping_patience:
-                    print(f'Early stopping for head {head_idx}')
+                    logger.info(f'Early stopping for head {head_idx}')
                     break
 
         # Save fine-tuning history for this head
@@ -194,4 +195,4 @@ def train_default_model(
 
     # Save the fine-tuned model
     torch.save(model.state_dict(), os.path.join(MODELS_DIR, 'best_fine_tuned_model.pth'))
-    print("Fine-tuning complete. Model saved to 'best_fine_tuned_model.pth'")
+    logger.info("Fine-tuning complete. Model saved to 'best_fine_tuned_model.pth'")
