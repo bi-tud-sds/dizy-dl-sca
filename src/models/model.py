@@ -2,9 +2,9 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
-class DizyModel(nn.Module):
+class MultiHeadModel(nn.Module):
     def __init__(self):
-        super(DizyModel, self).__init__()
+        super(MultiHeadModel, self).__init__()
         # Backbone layers as per the table
         self.conv1 = nn.Conv1d(in_channels=1, out_channels=10, kernel_size=3, stride=1, padding=0)
         self.pool1 = nn.MaxPool1d(kernel_size=2, stride=2)
@@ -35,7 +35,7 @@ class DizyModel(nn.Module):
 
 # Optional: Instantiate and test the model
 if __name__ == "__main__":
-    model = DizyModel()
+    model = MultiHeadModel()
     sample_input = torch.randn(2, 1, 150)  # Batch size of 2
     output = model(sample_input)
     print(f"Output shape: {output.shape}")  # Should be (2, 32, 32)

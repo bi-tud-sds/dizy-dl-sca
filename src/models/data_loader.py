@@ -2,10 +2,10 @@ import numpy as np
 from sklearn.model_selection import train_test_split
 import torch
 from torch.utils.data import TensorDataset, DataLoader
-from utils import compute_norm_params, normalize
-from config import BATCH_SIZE, DATA_PATH
+from src.utils import compute_norm_params, normalize
+from config.config import BATCH_SIZE
 
-def load_data(data_path=DATA_PATH):
+def load_data(data_path):
     """Load power traces and targets from the dataset."""
     data = np.load(data_path, allow_pickle=True)
     power_traces = data['power_trace']  # Shape: (n_traces, 150)
@@ -54,7 +54,7 @@ def create_dataloaders(train_dataset, val_dataset, test_dataset, batch_size=BATC
     test_loader = DataLoader(test_dataset, batch_size=batch_size, shuffle=False)
     return train_loader, val_loader, test_loader
 
-def get_dataloaders(data_path=DATA_PATH):
+def get_dataloaders(data_path):
     """Main function to get training, validation, and test dataloaders."""
     power_traces, targets = load_data(data_path)
     (power_traces_train, targets_train), (power_traces_val, targets_val), (power_traces_test, targets_test) = split_data(

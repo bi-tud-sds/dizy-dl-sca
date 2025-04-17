@@ -3,7 +3,9 @@ import argparse
 import os
 from src.logger import setup_logger
 from config.config import LOG_DIR, DATA_RAW_DIR, DATA_PROCESSED_DIR
+from config.config import LEARNING_RATE, FINE_TUNE_LR, NUM_EPOCHS, FINE_TUNE_EPOCHS, EARLY_STOPPING_PATIENCE, FINE_TUNE_EARLY_STOPPING_PATIENCE
 from src.preprocessing import convert_to_npy, calculate_sbox_output, analyze_label_distribution, plot_power_traces
+from src.models import train
 
 def main():
     parser = argparse.ArgumentParser(description="DIZY SCA Pipeline")
@@ -14,6 +16,11 @@ def main():
     preprocess_parser.add_argument("--proj-name", default="FIXED_IV_RANDOM_STATE_KEY_0", help="Project name for chipwhisperer raw data. DEFAULT = FIXED_IV_RANDOM_STATE_KEY_0")
     preprocess_parser.add_argument("--analyze-labels", action="store_true", help="Analyze label distribution")
     preprocess_parser.add_argument("--plot-traces", action="store_true", help="Plot sample power traces")
+
+    # Train subcommand
+    train_parser = subparsers.add_parser("train", help="Train models")
+    train_parser.add_argument("--model-type", choices=["default", "separate"], default="default", help="Model type")
+    train_parser.add_argument("--group-idx", type=int, help="Group index for separate model")
 
     args = parser.parse_args()
     logger = setup_logger(LOG_DIR, args.command)
@@ -27,6 +34,25 @@ def main():
         if args.plot_traces:
             plot_power_traces.plot(os.path.join(DATA_PROCESSED_DIR, 'extended_data.npy'), logger)
         logger.info("Preprocessing completed")
+
+    elif args.command == "train":
+        logger.info("Starting training")
+        if args.model_type == "default":
+            train.train_default_model(
+                NUM_EPOCHS,
+                FINE_TUNE_EPOCHS,
+                LEARNING_RATE,
+                FINE_TUNE_LR,
+                EARLY_STOPPING_PATIENCE,
+                FINE_TUNE_EARLY_STOPPING_PATIENCE
+            )
+        # elif args.model_type == "separate":
+        #     if args.group_idx is not None:
+        #         models.train.train_separate_model(args.group_idx, args.epochs, args.learning_rate, logger)
+        #     else:
+        #         for idx in range(32):
+        #             models.train.train_separate_model(idx, args.epochs, args.learning_rate, logger)
+        logger.info("Training completed")
 
 if __name__ == "__main__":
     main()
