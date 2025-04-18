@@ -2,9 +2,10 @@ import torch
 import torch.nn as nn
 import torch.optim as optim
 import os
+from datetime import datetime
 from src.models import model as models
 from src.models import data_loader
-from config.config import MODELS_DIR, DATA_PROCESSED_DIR, MODEL_SAVE_PREFIX
+from config.config import MODELS_DIR, DATA_PROCESSED_DIR
 import pickle
 
 def train_default_model(
@@ -16,6 +17,12 @@ def train_default_model(
     fine_tune_early_stopping_patience,
     logger
 ):
+    # Generate timestamp and create save directory
+    timestamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+    save_dir = os.path.join(MODELS_DIR, timestamp)
+    os.makedirs(save_dir, exist_ok=True)
+    logger.info(f"Model and history files will be saved in: {save_dir}")
+
     # Set device
     device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
 
@@ -37,9 +44,6 @@ def train_default_model(
     # Training loop with early stopping
     best_val_loss = float('inf')
     patience_counter = 0
-
-    # Make sure model save direcotry exists
-    os.makedirs(MODELS_DIR, exist_ok=True)
 
     for epoch in range(num_epochs):
         # Training
@@ -97,7 +101,7 @@ def train_default_model(
         # Early stopping
         if val_loss < best_val_loss:
             best_val_loss = val_loss
-            torch.save(model.state_dict(), os.path.join(MODELS_DIR, 'best_model.pth'))
+            torch.save(model.state_dict(), os.path.join(save_dir, 'best_model.pth'))
             patience_counter = 0
         else:
             patience_counter += 1
@@ -106,16 +110,14 @@ def train_default_model(
                 break
 
     # Save history for plotting
-    with open('train_loss_history.pkl', 'wb') as f:
+    with open(os.path.join(save_dir, 'train_loss_history.pkl'), 'wb') as f:
         pickle.dump(train_loss_history, f)
-    with open('val_loss_history.pkl', 'wb') as f:
+    with open(os.path.join(save_dir, 'val_loss_history.pkl'), 'wb') as f:
         pickle.dump(val_loss_history, f)
-    with open('val_accuracy_history.pkl', 'wb') as f:
+    with open(os.path.join(save_dir, 'val_accuracy_history.pkl'), 'wb') as f:
         pickle.dump(val_accuracy_history, f)
-    with open('val_accuracy_per_head_history.pkl', 'wb') as f:
+    with open(os.path.join(save_dir, 'val_accuracy_per_head_history.pkl'), 'wb') as f:
         pickle.dump(val_accuracy_per_head_history, f)
-
-    # After training, the best model is saved to MODEL_SAVE_PATH
 
     # Fine-tuning phase
     logger.info("Starting fine-tuning phase...")
@@ -188,11 +190,12 @@ def train_default_model(
                     break
 
         # Save fine-tuning history for this head
-        with open(f'fine_tune_val_loss_head_{head_idx}.pkl', 'wb') as f:
+        with open(os.path.join(save_dir, f'fine_tune_val_loss_head_{head_idx}.pkl'), 'wb') as f:
             pickle.dump(fine_tune_val_loss_history, f)
-        with open(f'fine_tune_val_accuracy_head_{head_idx}.pkl', 'wb') as f:
+        with open(os.path.join(save_dir, f'fine_tune_val_accuracy_head_{head_idx}.pkl'), 'wb') as f:
             pickle.dump(fine_tune_val_accuracy_history, f)
 
     # Save the fine-tuned model
-    torch.save(model.state_dict(), os.path.join(MODELS_DIR, 'best_fine_tuned_model.pth'))
-    logger.info("Fine-tuning complete. Model saved to 'best_fine_tuned_model.pth'")
+    fine_tuned_model_path = os.path.join(save_dir, 'best_fine_tuned_model.pth')
+    torch.save(model.state_dict(), fine_tuned_model_path)
+    logger.info(f"Fine-tuning complete. Model saved to {fine_tuned_model_path}")
