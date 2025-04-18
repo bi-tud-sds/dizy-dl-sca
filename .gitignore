@@ -10,3 +10,6 @@ __pycache__/
 # Processed data and output files
 /data/processed
 /results
+
+# Trained models
+/models
