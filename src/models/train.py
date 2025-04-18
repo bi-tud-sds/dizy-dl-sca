@@ -3,9 +3,11 @@ import torch.nn as nn
 import torch.optim as optim
 import os
 from datetime import datetime
+import time
+import json
 from src.models import model as models
 from src.models import data_loader
-from config.config import MODELS_DIR, DATA_PROCESSED_DIR
+from config.config import MODELS_DIR, DATA_PROCESSED_DIR, BATCH_SIZE
 import pickle
 
 def train_default_model(
@@ -17,6 +19,9 @@ def train_default_model(
     fine_tune_early_stopping_patience,
     logger
 ):
+    # Record start time
+    start_time = time.time()
+
     # Generate timestamp and create save directory
     timestamp = datetime.now().strftime("%Y%m%d-%H%M%S")
     save_dir = os.path.join(MODELS_DIR, timestamp)
@@ -199,3 +204,27 @@ def train_default_model(
     fine_tuned_model_path = os.path.join(save_dir, 'best_fine_tuned_model.pth')
     torch.save(model.state_dict(), fine_tuned_model_path)
     logger.info(f"Fine-tuning complete. Model saved to {fine_tuned_model_path}")
+
+    # Record end time and calculate training time
+    end_time = time.time()
+    training_time = end_time - start_time
+
+    # Collect metadata
+    metadata = {
+        "model": model.__class__.__name__,
+        "timestamp": timestamp,
+        "batch_size": BATCH_SIZE,
+        "learning_rate": lr,
+        "epochs": num_epochs,
+        "early_stopping_patience": early_stopping_patience,
+        "fine_tune_learning_rate": fine_tune_lr,
+        "fine_tune_epochs": fine_tune_epochs,
+        "fine_tune_early_stopping_patience": fine_tune_early_stopping_patience,
+        "training_time_seconds": training_time
+    }
+
+    # Save metadata to JSON file
+    metadata_path = os.path.join(save_dir, 'metadata.json')
+    with open(metadata_path, 'w') as f:
+        json.dump(metadata, f, indent=4)
+    logger.info(f"Metadata saved to {metadata_path}")
