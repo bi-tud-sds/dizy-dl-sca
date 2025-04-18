@@ -13,3 +13,6 @@ __pycache__/
 
 # Trained models
 /models
+
+# Configuration script(s)
+/config/*.py
