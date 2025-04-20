@@ -1,8 +1,10 @@
+import os
 import torch
 import torch.nn as nn
-from model import DizyModel
-from data_loader import get_dataloaders
-from config import MODEL_SAVE_PATH, FINE_TUNED_MODEL_SAVE_PATH
+from src.models.model import MultiHeadModel
+from src.models.data_loader import get_dataloaders
+from src.utils import get_latest_model_dir
+from config.config import DATA_PROCESSED_DIR
 import matplotlib.pyplot as plt
 from sklearn.metrics import precision_recall_fscore_support, accuracy_score
 import numpy as np
@@ -14,7 +16,8 @@ import pickle
 device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
 
 # Load data
-_, _, test_loader = get_dataloaders()
+data_path = os.path.join(DATA_PROCESSED_DIR, 'extended_data.npy')
+_, _, test_loader = get_dataloaders(data_path)
 
 # Function to compute predictions and targets
 def compute_metrics(model, dataloader):
@@ -32,15 +35,15 @@ def compute_metrics(model, dataloader):
     return all_preds, all_targets
 
 # Function to evaluate and plot for a given model
-def evaluate_model(model_path, model_name):
-    # Initialize model and load weights
-    model = DizyModel().to(device)
+def evaluate_model(model_path, save_dir):
+    # Load model
+    model = MultiHeadModel().to(device)
     model.load_state_dict(torch.load(model_path))
     model.eval()
-    
-    # Compute predictions and targets on test set
+
+    # Compute predictions and targets
     preds, targets = compute_metrics(model, test_loader)
-    
+
     # Compute per-head metrics
     per_head_metrics = []
     for head in range(32):
@@ -58,7 +61,7 @@ def evaluate_model(model_path, model_name):
     
     # Create a DataFrame for per-head metrics
     per_head_df = pd.DataFrame(per_head_metrics)
-    print(f"\nPer-Head Performance Metrics on Test Dataset for {model_name}:")
+    print(f"\nPer-Head Performance Metrics on Test Dataset:")
     print(per_head_df.to_string(index=False))
     
     # Plot accuracy per head with random guessing baseline
@@ -67,25 +70,25 @@ def evaluate_model(model_path, model_name):
     plt.axhline(y=0.03125, color='r', linestyle='--', label='Random Guessing (3.125%)')
     plt.xlabel('Head')
     plt.ylabel('Accuracy')
-    plt.title(f'Accuracy per Head ({model_name})')
+    plt.title('Accuracy per Head')
     plt.xticks(range(32))
     plt.legend()
     plt.grid(True)
-    plt.savefig(f'accuracy_per_head_{model_name}.png')
+    plt.savefig(os.path.join(save_dir, 'accuracy_per_head.png'))
     plt.close()
-    
+
     # Plot F1-Score per head
     plt.figure(figsize=(12, 6))
     plt.bar(per_head_df['Head'], per_head_df['F1-Score'])
     plt.xlabel('Head')
     plt.ylabel('F1-Score')
-    plt.title(f'F1-Score per Head ({model_name})')
+    plt.title('F1-Score per Head')
     plt.xticks(range(32))
     plt.grid(True)
-    plt.savefig(f'f1_per_head_{model_name}.png')
+    plt.savefig(os.path.join(save_dir, 'f1_per_head.png'))
     plt.close()
-    
-    # Aggregate metrics across all heads
+
+    # Aggregate metrics
     preds_flat = preds.flatten()
     targets_flat = targets.flatten()
     accuracy = accuracy_score(targets_flat, preds_flat)
@@ -95,24 +98,22 @@ def evaluate_model(model_path, model_name):
         'Value': [f"{accuracy:.4f}", f"{precision:.4f}", f"{recall:.4f}", f"{f1:.4f}"]
     }
     metrics_df = pd.DataFrame(metrics_data)
-    print(f"\nAggregated Performance Metrics on Test Dataset for {model_name}:")
+    print(f"\nAggregated Performance Metrics on Test Dataset:")
     print(metrics_df.to_string(index=False))
+    metrics_df.to_csv(os.path.join(save_dir, 'metrics.csv'), index=False)
 
 # Function to plot accuracy evolution for backbone training and fine-tuning
-def plot_accuracy_evolution():
-    # Plot Per-Head Validation Accuracy Evolution (Backbone Training)
+def plot_accuracy_evolution(model_dir, save_dir):
+    # Plot backbone training accuracy evolution
     try:
-        with open('val_accuracy_per_head_history.pkl', 'rb') as f:
+        with open(os.path.join(model_dir, 'val_accuracy_per_head_history.pkl'), 'rb') as f:
             val_accuracy_per_head_history = pickle.load(f)
         if val_accuracy_per_head_history:
             num_epochs = len(val_accuracy_per_head_history)
             num_heads = len(val_accuracy_per_head_history[0])
             epochs = range(1, num_epochs + 1)
-            
-            # Create a 4x8 grid of subplots for backbone training
             fig, axes = plt.subplots(4, 8, figsize=(20, 12), sharex=True, sharey=True)
             fig.suptitle('Validation Accuracy per Head Over Epochs (Backbone Training)', fontsize=16)
-            
             for head in range(num_heads):
                 row = head // 8
                 col = head % 8
@@ -122,81 +123,68 @@ def plot_accuracy_evolution():
                 ax.axhline(y=0.03125, color='r', linestyle='--', label='Random Guessing (3.125%)')
                 ax.set_title(f'Head {head}', fontsize=10)
                 ax.grid(True)
-            
-            # Set common labels
             for ax in axes[-1, :]:
                 ax.set_xlabel('Epoch')
             for ax in axes[:, 0]:
                 ax.set_ylabel('Accuracy')
-            
-            # Add a single legend for the entire figure
             handles, labels = axes[0, 0].get_legend_handles_labels()
             fig.legend(handles, labels, loc='upper right')
-            
-            plt.tight_layout(rect=[0, 0, 1, 0.95])  # Adjust layout to fit suptitle
-            plt.savefig('accuracy_per_head_backbone.png')
+            plt.tight_layout(rect=[0, 0, 1, 0.95])
+            plt.savefig(os.path.join(save_dir, 'accuracy_per_head_backbone.png'))
             plt.close()
-        else:
-            print("\nPer-head accuracy history (backbone) not available.")
     except FileNotFoundError:
-        print("\nPer-head accuracy history file (backbone) not found. Ensure training has been run and history is saved.")
+        print("\nPer-head accuracy history file (backbone) not found.")
 
-    # Plot Per-Head Validation Accuracy Evolution (Fine-Tuning)
+    # Plot fine-tuning accuracy evolution
     try:
-        # Load fine-tuning accuracy histories for all heads (assuming 32 heads)
         fine_tune_val_accuracy_per_head = []
         for head in range(32):
-            with open(f'fine_tune_val_accuracy_head_{head}.pkl', 'rb') as f:
+            with open(os.path.join(model_dir, f'fine_tune_val_accuracy_head_{head}.pkl'), 'rb') as f:
                 fine_tune_val_accuracy_per_head.append(pickle.load(f))
-        
         if fine_tune_val_accuracy_per_head:
-            # Create a 4x8 grid of subplots for 32 heads
             fig, axes = plt.subplots(4, 8, figsize=(20, 12), sharex=True, sharey=True)
             fig.suptitle('Validation Accuracy per Head Over Epochs (Fine-Tuning)', fontsize=16)
-            
-            # Plot accuracy for each head
             for head in range(32):
                 row = head // 8
                 col = head % 8
                 ax = axes[row, col]
-                
-                # Get this head's accuracy history and define its epochs
                 head_accuracy = fine_tune_val_accuracy_per_head[head]
                 num_epochs = len(head_accuracy)
                 epochs = range(1, num_epochs + 1)
-                
-                # Plot the data
                 ax.plot(epochs, head_accuracy, label=f'Head {head} (Fine-Tuning)')
                 ax.axhline(y=0.03125, color='r', linestyle='--', label='Random Guessing (3.125%)')
                 ax.set_title(f'Head {head}', fontsize=10)
                 ax.grid(True)
-            
-            # Set common labels
             for ax in axes[-1, :]:
                 ax.set_xlabel('Epoch')
             for ax in axes[:, 0]:
                 ax.set_ylabel('Accuracy')
-            
-            # Add a single legend for the entire figure
             handles, labels = axes[0, 0].get_legend_handles_labels()
             fig.legend(handles, labels, loc='upper right')
-            
-            # Adjust layout and save
-            plt.tight_layout(rect=[0, 0, 1, 0.95])  # Leave space for suptitle
-            plt.savefig('accuracy_per_head_fine_tuning.png')
+            plt.tight_layout(rect=[0, 0, 1, 0.95])
+            plt.savefig(os.path.join(save_dir, 'accuracy_per_head_fine_tuning.png'))
             plt.close()
-        else:
-            print("\nPer-head accuracy history (fine-tuning) not available.")
     except FileNotFoundError:
-        print("\nPer-head accuracy history files (fine-tuning) not found. Ensure fine-tuning has been run and histories are saved.")
+        print("\nPer-head accuracy history files (fine-tuning) not found.")
 
-# Evaluate non-tuned model
-evaluate_model(MODEL_SAVE_PATH, 'non_tuned')
+def run_evaluation(logger):
+    latest_model_dir = get_latest_model_dir()
+    if latest_model_dir is None:
+        logger.error("No model directories found.")
+        return
 
-# Evaluate fine-tuned model
-evaluate_model(FINE_TUNED_MODEL_SAVE_PATH, 'fine_tuned')
+    timestamp = os.path.basename(latest_model_dir)
+    results_dir = os.path.join('results', 'evaluation', timestamp)
+    os.makedirs(results_dir, exist_ok=True)
 
-# Plot accuracy evolution for both backbone training and fine-tuning
-plot_accuracy_evolution()
+    model_path = os.path.join(latest_model_dir, 'best_fine_tuned_model.pth')
+    logger.info(f"Evaluating model from {model_path}")
+    evaluate_model(model_path, results_dir)
+    plot_accuracy_evolution(latest_model_dir, results_dir)
+    logger.info(f"Evaluation complete. Results saved in {results_dir}")
 
-print("\nEvaluation complete. Check saved plots for both models.")
+if __name__ == "__main__":
+    # For standalone testing
+    from src.utils import setup_logger, LOG_DIR
+    logger = setup_logger(LOG_DIR, "evaluate")
+    run_evaluation(logger)

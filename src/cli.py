@@ -5,7 +5,7 @@ from src.logger import setup_logger
 from config.config import LOG_DIR, DATA_RAW_DIR, DATA_PROCESSED_DIR
 from config.config import LEARNING_RATE, FINE_TUNE_LR, NUM_EPOCHS, FINE_TUNE_EPOCHS, EARLY_STOPPING_PATIENCE, FINE_TUNE_EARLY_STOPPING_PATIENCE
 from src.preprocessing import convert_to_npy, calculate_sbox_output, analyze_label_distribution, plot_power_traces
-from src.models import train
+from src.models import train, evaluate
 
 def main():
     parser = argparse.ArgumentParser(description="DIZY SCA Pipeline")
@@ -21,6 +21,9 @@ def main():
     train_parser = subparsers.add_parser("train", help="Train models")
     train_parser.add_argument("--model-type", choices=["default", "separate"], default="default", help="Model type")
     train_parser.add_argument("--group-idx", type=int, help="Group index for separate model")
+
+    # Evaluate subcommand
+    evaluate_parser = subparsers.add_parser("evaluate", help="Evaluate the most recent model")
 
     args = parser.parse_args()
     logger = setup_logger(LOG_DIR, args.command)
@@ -54,6 +57,14 @@ def main():
         #         for idx in range(32):
         #             models.train.train_separate_model(idx, args.epochs, args.learning_rate, logger)
         logger.info("Training completed")
+
+    elif args.command == "evaluate":
+        logger.info("Starting evaluation")
+        evaluate.run_evaluation(logger)
+        logger.info("Evaluation completed")
+
+    else:
+        parser.print_help()
 
 if __name__ == "__main__":
     main()

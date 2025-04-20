@@ -6,6 +6,13 @@ from config.config import MODELS_DIR, MODEL_SAVE_PREFIX, SEPARATE_MODEL_SAVE_PRE
 
 debug = False
 
+def get_latest_model_dir():
+    model_dirs = [d for d in os.listdir(MODELS_DIR) if os.path.isdir(os.path.join(MODELS_DIR, d))]
+    if not model_dirs:
+        return None
+    latest = max(model_dirs)  # Assumes timestamp format is sortable (e.g., YYYYMMDD-HHMMSS)
+    return os.path.join(MODELS_DIR, latest)
+
 def get_model_dir(model_type, timestamp=None):
     """Return the model directory path based on type and timestamp."""
     prefix = MODEL_SAVE_PREFIX if model_type == "default" else SEPARATE_MODEL_SAVE_PREFIX
