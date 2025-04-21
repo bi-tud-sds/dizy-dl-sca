@@ -6,6 +6,8 @@ from config.config import LOG_DIR, DATA_RAW_DIR, DATA_PROCESSED_DIR
 from config.config import LEARNING_RATE, FINE_TUNE_LR, NUM_EPOCHS, FINE_TUNE_EPOCHS, EARLY_STOPPING_PATIENCE, FINE_TUNE_EARLY_STOPPING_PATIENCE
 from src.preprocessing import convert_to_npy, calculate_sbox_output, analyze_label_distribution, plot_power_traces
 from src.models import train, evaluate
+from src.utils import get_latest_model_dir
+from src.analysis import run_analysis
 
 def main():
     parser = argparse.ArgumentParser(description="DIZY SCA Pipeline")
@@ -24,6 +26,10 @@ def main():
 
     # Evaluate subcommand
     evaluate_parser = subparsers.add_parser("evaluate", help="Evaluate the most recent model")
+
+    # Analyze subcommand
+    analyze_parser = subparsers.add_parser("analyze", help="Run key convergence analysis")
+    analyze_parser.add_argument("--analysis-type", choices=["bits", "bytes", "both"], default="bits", help="Type of key convergence analysis to run")
 
     args = parser.parse_args()
     logger = setup_logger(LOG_DIR, args.command)
@@ -62,6 +68,18 @@ def main():
         logger.info("Starting evaluation")
         evaluate.run_evaluation(logger)
         logger.info("Evaluation completed")
+
+    elif args.command == "analyze":
+        logger.info("Starting key convergence analysis")
+        latest_model_dir = get_latest_model_dir()
+        if latest_model_dir is None:
+            logger.error("No model directories found.")
+            return
+        model_path = os.path.join(latest_model_dir, 'best_fine_tuned_model.pth')
+        if not os.path.exists(model_path):
+            logger.error(f"Model file not found at {model_path}")
+            return
+        run_analysis(model_path, args.analysis_type, logger)
 
     else:
         parser.print_help()
