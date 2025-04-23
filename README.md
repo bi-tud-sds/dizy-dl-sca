@@ -1,55 +1,77 @@
-# Side-Channel Attack on the DIZY Stream Cipher using Deep Learning
+# DIZY Side-Channel Attack using Deep Learning
 
-## Overview
+This project implements a deep learning-based side-channel attack on the DIZY stream cipher. It uses power traces captured from a ChipWhisperer setup to train a multi-head neural network that predicts intermediate values, which can then be used to recover the secret key.
 
-This repository contains the implementation of a side-channel attack against the DIZY stream cipher using convolutional neural networks (CNNs). The project involves preprocessing a dataset of traces, training deep learning models, and evaluating their effectiveness in extracting cryptographic secrets.
+## Usage
 
-## Repository Structure
+The project is controlled via a command-line interface (CLI) with the following subcommands:
+
+### preprocess
+
+Preprocesses the raw data from a ChipWhisperer project.
 
 ```
-/dizy-dl-sca
-│── data/                   # Raw and processed datasets
-│── notebooks/              # Jupyter notebooks for exploration & testing
-│── src/                    # Source code for preprocessing, training, and evaluation
-│── experiments/            # Logs and saved models from different runs
-│── configs/                # Configuration files (e.g., YAML/JSON for hyperparameters)
-│── reports/                # Documentation and findings
-│── tests/                  # Unit tests
-│── requirements.txt        # Dependencies
-│── README.md               # Project overview
-│── .gitignore              # Excluded files
+python main.py preprocess [--proj-name PROJECT_NAME] [--analyze-labels] [--plot-traces]
 ```
 
-## Getting Started
+- `--proj-name`: Name of the ChipWhisperer project directory (default: "FIXED_IV_RANDOM_STATE_KEY_0")
+- `--analyze-labels`: Analyze and log the distribution of labels
+- `--plot-traces`: Plot sample power traces
 
-### Prerequisites
+### train
+
+Trains the deep learning model.
+
+```
+python main.py train --model-type default
+```
+
+Currently, only the "default" model type is implemented, which trains a multi-head model for all 32 groups.
+
+### evaluate
+
+Evaluates the most recently trained model (based on the timestamp of the model directory) on the test dataset.
+
+```
+python main.py evaluate
+```
+
+This will compute and save various performance metrics and plots in the `results/evaluation/<timestamp>/` directory.
+
+### analyze
+
+Runs key convergence analysis using the most recently trained model to assess how well the model can recover key bits or bytes with increasing number of traces.
+
+```
+python main.py analyze --analysis-type [bits|bytes|both]
+```
+
+- `--analysis-type`: Type of analysis to run ("bits" for 2-bit key groups, "bytes" for key bytes, "both" for both)
+
+The analysis results and plots are saved in the `results/analysis/<timestamp>/` directory.
+
+## Requirements
 
 - Python 3.x
-- Install dependencies:
-  ```bash
-  pip install -r requirements.txt
-  ```
+- PyTorch
+- NumPy
+- Matplotlib
+- Scikit-learn
+- Pandas
+- ChipWhisperer (for data capture, but not necessary for running the pipeline if data is already captured)
 
-### Usage
+You can install the required Python packages using:
 
-1. Convert raw NumPy traces to CSV:
-   ```bash
-   python src/preprocessing/convert_to_csv.py
-   ```
-2. Train the CNN model:
-   ```bash
-   python src/models/train.py
-   ```
-3. Evaluate the model:
-   ```bash
-   python src/evaluation/evaluate.py
-   ```
+```
+pip install -r requirements.txt
+```
 
-## Author
+## Project Overview
 
-**George Attia**\
-Master’s Thesis Project\
-attia01@ads.uni-passau.de\
-george.attia@web.de\
-University of Passau
+The attack targets the first round of the DIZY stream cipher. By predicting the 5-bit outputs of the S-boxes for each of the 32 groups in the intermediate state, we can recover information about the key bits.
 
+The deep learning model is a multi-head neural network where each head corresponds to one of the 32 groups. The model is trained on power traces labeled with the true S-box outputs.
+
+After training, the model can be used to predict the S-box outputs for new traces, and through key hypothesis testing, recover the key bits.
+
+The analysis phase simulates the key recovery process by computing the rank of the correct key bits or bytes as the number of traces increases.
