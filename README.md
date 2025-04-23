@@ -58,7 +58,7 @@ The analysis results and plots are saved in the `results/analysis/<timestamp>/` 
 - Matplotlib
 - Scikit-learn
 - Pandas
-- ChipWhisperer (for data capture, but not necessary for running the pipeline if data is already captured)
+- ChipWhisperer
 
 You can install the required Python packages using:
 
