@@ -3,7 +3,7 @@ import numpy as np
 import os
 from src.utils import int_to_bytearray
 
-def convert(proj_path, output_path, logger):
+def convert(proj_path, output_file, logger):
     proj = cw.open_project(f'{proj_path}/capture')
 
     # Set parameters for data extraction
@@ -49,6 +49,6 @@ def convert(proj_path, output_path, logger):
     logger.info(f"Successfully processed {n_traces} traces.")
 
     # Save the structured array to a single NPY file
-    os.makedirs(output_path, exist_ok=True)
-    np.save(os.path.join(output_path, 'processed_data.npy'), data)
-    logger.info("Data successfully saved to 'processed_data.npy'")
+    os.makedirs(os.path.dirname(output_file), exist_ok=True)
+    np.save(output_file, data)
+    logger.info(f"Data successfully saved to '{output_file}'")

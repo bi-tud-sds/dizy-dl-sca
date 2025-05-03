@@ -4,9 +4,9 @@ from src.utils import sbox_output, extract_groups, bytearray_to_int
 from config.config import DATA_PROCESSED_DIR
 from src.dizy import Variant
 
-def calculate(output_path, logger):
+def calculate(input_file, output_file, logger):
     # Load the original dataset
-    data = np.load(os.path.join(DATA_PROCESSED_DIR, 'processed_data.npy'))
+    data = np.load(input_file)
 
     # Define the 32 new column names
     variant = Variant.DIZY_128
@@ -45,5 +45,6 @@ def calculate(output_path, logger):
             new_data[new_fields[j]][i] = group
 
     # Save the extended dataset
-    np.save(os.path.join(output_path, 'extended_data.npy'), new_data)
-    logger.info("Extended data saved to 'extended_data.npy'")
+    os.makedirs(os.path.dirname(output_file), exist_ok=True)
+    np.save(output_file, new_data)
+    logger.info(f"Extended data saved to '{output_file}'")
