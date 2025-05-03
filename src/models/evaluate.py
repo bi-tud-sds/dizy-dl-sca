@@ -16,8 +16,7 @@ import pickle
 device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
 
 # Load data
-data_path = os.path.join(DATA_PROCESSED_DIR, 'extended_data.npy')
-_, _, test_loader = get_dataloaders(data_path)
+_, _, test_loader = get_dataloaders(DATA_PROCESSED_DIR)
 
 # Function to compute predictions and targets
 def compute_metrics(model, dataloader):

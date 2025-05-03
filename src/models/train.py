@@ -6,7 +6,7 @@ from datetime import datetime
 import time
 import json
 from src.models import model as models
-from src.models import data_loader
+from src.models.data_loader import get_dataloaders
 from config.config import MODELS_DIR, DATA_PROCESSED_DIR, BATCH_SIZE
 import pickle
 
@@ -32,8 +32,7 @@ def train_default_model(
     device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
 
     # Load data
-    data_path = os.path.join(DATA_PROCESSED_DIR, 'extended_data.npy')
-    train_loader, val_loader, test_loader = data_loader.get_dataloaders(data_path)
+    train_loader, val_loader, test_loader = get_dataloaders(DATA_PROCESSED_DIR)
 
     # Initialize model, optimizer, and loss function
     model = models.MultiHeadModel().to(device)

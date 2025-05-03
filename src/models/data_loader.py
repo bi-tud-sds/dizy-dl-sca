@@ -4,6 +4,7 @@ import torch
 from torch.utils.data import TensorDataset, DataLoader
 from src.utils import compute_norm_params, normalize
 from config.config import BATCH_SIZE
+import os
 
 def load_data(data_path):
     """Load power traces and targets from the dataset."""
@@ -54,23 +55,49 @@ def create_dataloaders(train_dataset, val_dataset, test_dataset, batch_size=BATC
     test_loader = DataLoader(test_dataset, batch_size=batch_size, shuffle=False)
     return train_loader, val_loader, test_loader
 
-def get_dataloaders(data_path):
+def get_dataloaders(data_dir, variable_key=False):
     """Main function to get training, validation, and test dataloaders."""
-    power_traces, targets = load_data(data_path)
-    (power_traces_train, targets_train), (power_traces_val, targets_val), (power_traces_test, targets_test) = split_data(
-        power_traces, targets
-    )
+    if variable_key:
+        # Load training data from multiple files
+        train_power_traces = []
+        train_targets = []
+        for i in range(3):
+            file_path = os.path.join(data_dir, f'extended_data_{i}.npy')
+            power_traces, targets = load_data(file_path)
+            train_power_traces.append(power_traces)
+            train_targets.append(targets)
+        train_power_traces = np.concatenate(train_power_traces, axis=0)
+        train_targets = np.concatenate(train_targets, axis=0)
+
+        # Load validation data
+        val_file = os.path.join(data_dir, 'extended_data_3.npy')
+        val_power_traces, val_targets = load_data(val_file)
+
+        # Load test data
+        test_file = os.path.join(data_dir, 'extended_data_4.npy')
+        test_power_traces, test_targets = load_data(test_file)
+    else:
+        # Load single dataset and split
+        data_path = os.path.join(data_dir, 'extended_data.npy')
+        power_traces, targets = load_data(data_path)
+        (train_power_traces, train_targets), (val_power_traces, val_targets), (test_power_traces, test_targets) = split_data(
+            power_traces, targets
+        )
+
+    # Create datasets
     train_dataset, val_dataset, test_dataset = create_datasets(
-        power_traces_train, targets_train, power_traces_val, targets_val, power_traces_test, targets_test
+        train_power_traces, train_targets,
+        val_power_traces, val_targets,
+        test_power_traces, test_targets
     )
+
+    # Create dataloaders
     train_loader, val_loader, test_loader = create_dataloaders(train_dataset, val_dataset, test_dataset)
+
     return train_loader, val_loader, test_loader
 
 if __name__ == "__main__":
     # Example usage
-    train_loader, val_loader, test_loader = get_dataloaders()
-    for batch in train_loader:
-        power_traces_batch, targets_batch = batch
-        print(f"Power traces batch shape: {power_traces_batch.shape}")  # Expected: (batch_size, 1, 150)
-        print(f"Targets batch shape: {targets_batch.shape}")  # Expected: (batch_size, 32)
-        break
+    # Note: This requires a valid data_dir and variable_key argument to run properly
+    # train_loader, val_loader, test_loader = get_dataloaders("/path/to/data", variable_key=False)
+    pass
