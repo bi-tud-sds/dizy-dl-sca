@@ -23,6 +23,7 @@ def main():
     # Train subcommand
     train_parser = subparsers.add_parser("train", help="Train models")
     train_parser.add_argument("--model-type", choices=["default", "separate"], default="default", help="Model type")
+    train_parser.add_argument("--variable-key", action="store_true", help="Train model with variable-key dataset")
     train_parser.add_argument("--group-idx", type=int, help="Group index for separate model")
 
     # Evaluate subcommand
@@ -70,14 +71,9 @@ def main():
                 FINE_TUNE_LR,
                 EARLY_STOPPING_PATIENCE,
                 FINE_TUNE_EARLY_STOPPING_PATIENCE,
+                args.variable_key,
                 logger
             )
-        # elif args.model_type == "separate":
-        #     if args.group_idx is not None:
-        #         models.train.train_separate_model(args.group_idx, args.epochs, args.learning_rate, logger)
-        #     else:
-        #         for idx in range(32):
-        #             models.train.train_separate_model(idx, args.epochs, args.learning_rate, logger)
         logger.info("Training completed")
 
     elif args.command == "evaluate":

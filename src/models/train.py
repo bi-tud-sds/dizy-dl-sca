@@ -17,6 +17,7 @@ def train_default_model(
     fine_tune_lr,
     early_stopping_patience,
     fine_tune_early_stopping_patience,
+    variable_key,
     logger
 ):
     # Record start time
@@ -32,7 +33,7 @@ def train_default_model(
     device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
 
     # Load data
-    train_loader, val_loader, test_loader = get_dataloaders(DATA_PROCESSED_DIR)
+    train_loader, val_loader, test_loader = get_dataloaders(DATA_PROCESSED_DIR, variable_key)
 
     # Initialize model, optimizer, and loss function
     model = models.MultiHeadModel().to(device)
