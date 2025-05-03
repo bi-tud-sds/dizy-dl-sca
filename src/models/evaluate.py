@@ -15,9 +15,6 @@ import pickle
 # Set device
 device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
 
-# Load data
-_, _, test_loader = get_dataloaders(DATA_PROCESSED_DIR)
-
 # Function to compute predictions and targets
 def compute_metrics(model, dataloader):
     all_preds = []
@@ -34,7 +31,7 @@ def compute_metrics(model, dataloader):
     return all_preds, all_targets
 
 # Function to evaluate and plot for a given model
-def evaluate_model(model_path, save_dir):
+def evaluate_model(model_path, test_loader, save_dir):
     # Load model
     model = MultiHeadModel().to(device)
     model.load_state_dict(torch.load(model_path))
@@ -166,7 +163,7 @@ def plot_accuracy_evolution(model_dir, save_dir):
     except FileNotFoundError:
         print("\nPer-head accuracy history files (fine-tuning) not found.")
 
-def run_evaluation(logger):
+def run_evaluation(variable_key, logger):
     latest_model_dir = get_latest_model_dir()
     if latest_model_dir is None:
         logger.error("No model directories found.")
@@ -178,7 +175,8 @@ def run_evaluation(logger):
 
     model_path = os.path.join(latest_model_dir, 'best_fine_tuned_model.pth')
     logger.info(f"Evaluating model from {model_path}")
-    evaluate_model(model_path, results_dir)
+    _, _, test_loader = get_dataloaders(DATA_PROCESSED_DIR, variable_key)
+    evaluate_model(model_path, test_loader, results_dir)
     plot_accuracy_evolution(latest_model_dir, results_dir)
     logger.info(f"Evaluation complete. Results saved in {results_dir}")
 

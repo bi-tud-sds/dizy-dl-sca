@@ -28,6 +28,7 @@ def main():
 
     # Evaluate subcommand
     evaluate_parser = subparsers.add_parser("evaluate", help="Evaluate the most recent model")
+    evaluate_parser.add_argument("--variable-key", action="store_true", help="Evaluate model using variable-key test dataset")
 
     # Analyze subcommand
     analyze_parser = subparsers.add_parser("analyze", help="Run key convergence analysis")
@@ -78,7 +79,7 @@ def main():
 
     elif args.command == "evaluate":
         logger.info("Starting evaluation")
-        evaluate.run_evaluation(logger)
+        evaluate.run_evaluation(args.variable_key, logger)
         logger.info("Evaluation completed")
 
     elif args.command == "analyze":
