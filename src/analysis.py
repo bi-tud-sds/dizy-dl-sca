@@ -84,7 +84,7 @@ def plot_group_convergence(n_traces_list, avg_ranks_list, save_path):
     plt.savefig(save_path, dpi=300)
     plt.close()
 
-def run_bits_convergence(model_path, save_dir, logger):
+def run_bits_convergence(model_path, data_path, save_dir, logger):
     """Run key bits convergence analysis."""
     logger.info("Starting key bits convergence analysis")
     
@@ -92,7 +92,6 @@ def run_bits_convergence(model_path, save_dir, logger):
     model = load_model(model_path)
     
     # Load data
-    data_path = os.path.join(DATA_PROCESSED_DIR, 'extended_data.npy')
     power_traces, keys, initial_states = load_data(data_path)
     n_traces_total = len(power_traces)
     
@@ -184,7 +183,7 @@ def plot_byte_convergence(n_traces_list, avg_ranks_list, save_path):
     plt.savefig(save_path)
     plt.close()
 
-def run_bytes_convergence(model_path, save_dir, logger):
+def run_bytes_convergence(model_path, data_path, save_dir, logger):
     """Run key bytes convergence analysis."""
     logger.info("Starting key bytes convergence analysis")
     
@@ -192,7 +191,6 @@ def run_bytes_convergence(model_path, save_dir, logger):
     model = load_model(model_path)
     
     # Load data
-    data_path = os.path.join(DATA_PROCESSED_DIR, 'extended_data.npy')
     power_traces, keys, initial_states = load_data(data_path)
     n_traces_total = len(power_traces)
     
@@ -244,16 +242,22 @@ def run_bytes_convergence(model_path, save_dir, logger):
     plot_byte_convergence(n_traces_list, avg_ranks_list, save_path)
     logger.info(f"Key bytes convergence plot saved to {save_path}")
 
-def run_analysis(model_path, analysis_type, logger):
+def run_analysis(model_path, analysis_type, variable_key, logger):
     """Orchestrate the key convergence analysis and save results."""
     latest_model_dir = os.path.dirname(model_path)
     timestamp = os.path.basename(latest_model_dir)
     results_dir = os.path.join('results', 'analysis', timestamp)
     os.makedirs(results_dir, exist_ok=True)
+
+    if variable_key:
+        data_path = os.path.join(DATA_PROCESSED_DIR, 'extended_data_4.npy')
+    else:
+        data_path = os.path.join(DATA_PROCESSED_DIR, 'extended_data.npy')
+
     if analysis_type in ["bits", "both"]:
         logger.info("Running key bits convergence analysis")
-        run_bits_convergence(model_path, results_dir, logger)
+        run_bits_convergence(model_path, data_path, results_dir, logger)
     if analysis_type in ["bytes", "both"]:
         logger.info("Running key bytes convergence analysis")
-        run_bytes_convergence(model_path, results_dir, logger)
+        run_bytes_convergence(model_path, data_path, results_dir, logger)
     logger.info(f"Key convergence analysis completed. Results saved in {results_dir}")

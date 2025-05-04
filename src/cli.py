@@ -33,6 +33,7 @@ def main():
     # Analyze subcommand
     analyze_parser = subparsers.add_parser("analyze", help="Run key convergence analysis")
     analyze_parser.add_argument("--analysis-type", choices=["bits", "bytes", "both"], default="bits", help="Type of key convergence analysis to run")
+    analyze_parser.add_argument("--variable-key", action="store_true", help="Use variable-key test dataset for analysis")
 
     args = parser.parse_args()
     logger = setup_logger(LOG_DIR, args.command)
@@ -92,7 +93,7 @@ def main():
         if not os.path.exists(model_path):
             logger.error(f"Model file not found at {model_path}")
             return
-        run_analysis(model_path, args.analysis_type, logger)
+        run_analysis(model_path, args.analysis_type, args.variable_key, logger)
 
     else:
         parser.print_help()
