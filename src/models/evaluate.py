@@ -163,6 +163,30 @@ def plot_accuracy_evolution(model_dir, save_dir):
     except FileNotFoundError:
         print("\nPer-head accuracy history files (fine-tuning) not found.")
 
+# Function to plot aggregate training and validation accuracy over epochs
+def plot_aggregate_accuracy_over_epochs(model_dir, save_dir):
+    try:
+        with open(os.path.join(model_dir, 'train_accuracy_history.pkl'), 'rb') as f:
+            train_accuracy_history = pickle.load(f)
+        with open(os.path.join(model_dir, 'val_accuracy_history.pkl'), 'rb') as f:
+            val_accuracy_history = pickle.load(f)
+        if train_accuracy_history and val_accuracy_history:
+            num_epochs = len(train_accuracy_history)
+            epochs = range(1, num_epochs + 1)
+            plt.figure(figsize=(10, 6))
+            plt.plot(epochs, [acc * 100 for acc in train_accuracy_history], label='Training Accuracy')
+            plt.plot(epochs, [acc * 100 for acc in val_accuracy_history], label='Validation Accuracy')
+            plt.axhline(y=3.125, color='r', linestyle='--', label='Random Guessing (3.125%)')
+            plt.xlabel('Epoch')
+            plt.ylabel('Accuracy (%)')
+            plt.title('Aggregate Accuracy Over Epochs')
+            plt.legend()
+            plt.grid(True)
+            plt.savefig(os.path.join(save_dir, 'aggregate_accuracy_over_epochs.png'))
+            plt.close()
+    except FileNotFoundError:
+        print("\nAggregate accuracy history files not found.")
+
 def run_evaluation(variable_key, logger):
     latest_model_dir = get_latest_model_dir()
     if latest_model_dir is None:
@@ -178,6 +202,7 @@ def run_evaluation(variable_key, logger):
     _, _, test_loader = get_dataloaders(DATA_PROCESSED_DIR, variable_key)
     evaluate_model(model_path, test_loader, results_dir)
     plot_accuracy_evolution(latest_model_dir, results_dir)
+    plot_aggregate_accuracy_over_epochs(latest_model_dir, results_dir)
     logger.info(f"Evaluation complete. Results saved in {results_dir}")
 
 if __name__ == "__main__":

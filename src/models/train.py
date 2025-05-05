@@ -42,6 +42,7 @@ def train_default_model(
 
     # Initialize history lists
     train_loss_history = []
+    train_accuracy_history = []
     val_loss_history = []
     val_accuracy_history = []
     val_accuracy_per_head_history = []
@@ -54,6 +55,8 @@ def train_default_model(
         # Training
         model.train()
         train_loss = 0
+        train_correct = 0
+        train_total = 0
         for power_traces, targets in train_loader:
             power_traces, targets = power_traces.to(device), targets.to(device)
             optimizer.zero_grad()
@@ -64,8 +67,14 @@ def train_default_model(
             loss.backward()
             optimizer.step()
             train_loss += loss.item() * power_traces.size(0)
+            # Compute training accuracy
+            preds = torch.argmax(outputs, dim=2)  # Shape: (batch_size, 32)
+            train_correct += (preds == targets).sum().item()
+            train_total += targets.numel()
         train_loss /= len(train_loader.dataset)
+        train_accuracy = train_correct / train_total
         train_loss_history.append(train_loss)
+        train_accuracy_history.append(train_accuracy)
 
         # Validation
         model.eval()
@@ -101,7 +110,7 @@ def train_default_model(
         per_head_accuracy = [per_head_correct[head] / per_head_total[head] for head in range(32)]
         val_accuracy_per_head_history.append(per_head_accuracy)
 
-        logger.info(f'Epoch {epoch+1}/{num_epochs}, Train Loss: {train_loss:.4f}, Val Loss: {val_loss:.4f}, Val Accuracy: {val_accuracy:.4f}')
+        logger.info(f'Epoch {epoch+1}/{num_epochs}, Train Loss: {train_loss:.4f}, Train Accuracy: {train_accuracy:.4f}, Val Loss: {val_loss:.4f}, Val Accuracy: {val_accuracy:.4f}')
 
         # Early stopping
         if val_loss < best_val_loss:
@@ -117,6 +126,8 @@ def train_default_model(
     # Save history for plotting
     with open(os.path.join(save_dir, 'train_loss_history.pkl'), 'wb') as f:
         pickle.dump(train_loss_history, f)
+    with open(os.path.join(save_dir, 'train_accuracy_history.pkl'), 'wb') as f:
+        pickle.dump(train_accuracy_history, f)
     with open(os.path.join(save_dir, 'val_loss_history.pkl'), 'wb') as f:
         pickle.dump(val_loss_history, f)
     with open(os.path.join(save_dir, 'val_accuracy_history.pkl'), 'wb') as f:
