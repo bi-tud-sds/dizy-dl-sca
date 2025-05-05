@@ -187,6 +187,29 @@ def plot_aggregate_accuracy_over_epochs(model_dir, save_dir):
     except FileNotFoundError:
         print("\nAggregate accuracy history files not found.")
 
+#  Function to plot training and validation loss over epochs
+def plot_loss_over_epochs(model_dir, save_dir):
+    try:
+        with open(os.path.join(model_dir, 'train_loss_history.pkl'), 'rb') as f:
+            train_loss_history = pickle.load(f)
+        with open(os.path.join(model_dir, 'val_loss_history.pkl'), 'rb') as f:
+            val_loss_history = pickle.load(f)
+        if train_loss_history and val_loss_history:
+            num_epochs = len(train_loss_history)
+            epochs = range(1, num_epochs + 1)
+            plt.figure(figsize=(10, 6))
+            plt.plot(epochs, train_loss_history, label='Training Loss')
+            plt.plot(epochs, val_loss_history, label='Validation Loss')
+            plt.xlabel('Epoch')
+            plt.ylabel('Loss')
+            plt.title('Training and Validation Loss Over Epochs')
+            plt.legend()
+            plt.grid(True)
+            plt.savefig(os.path.join(save_dir, 'loss_over_epochs.png'))
+            plt.close()
+    except FileNotFoundError:
+        print("\nLoss history files not found.")
+
 def run_evaluation(variable_key, logger):
     latest_model_dir = get_latest_model_dir()
     if latest_model_dir is None:
@@ -203,6 +226,7 @@ def run_evaluation(variable_key, logger):
     evaluate_model(model_path, test_loader, results_dir)
     plot_accuracy_evolution(latest_model_dir, results_dir)
     plot_aggregate_accuracy_over_epochs(latest_model_dir, results_dir)
+    plot_loss_over_epochs(latest_model_dir, results_dir)
     logger.info(f"Evaluation complete. Results saved in {results_dir}")
 
 if __name__ == "__main__":
