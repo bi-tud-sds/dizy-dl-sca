@@ -55,10 +55,11 @@ def evaluate_model(model_path, test_loader, save_dir):
             'F1-Score': f1
         })
     
-    # Create a DataFrame for per-head metrics
+    # Create and save a DataFrame for per-head metrics
     per_head_df = pd.DataFrame(per_head_metrics)
     print(f"\nPer-Head Performance Metrics on Test Dataset:")
     print(per_head_df.to_string(index=False))
+    per_head_df.to_csv(os.path.join(save_dir, 'per_head_metrics.csv'), index=False)  # Save per-head metrics to CSV
     
     # Plot accuracy per head with random guessing baseline
     plt.figure(figsize=(12, 6))
