@@ -11,10 +11,11 @@ The project is controlled via a command-line interface (CLI) with the following 
 Preprocesses the raw data from a ChipWhisperer project.
 
 ```
-python main.py preprocess [--proj-name PROJECT_NAME] [--analyze-labels] [--plot-traces]
+python main.py preprocess [--proj-name PROJECT_NAME] [--variable-key] [--analyze-labels] [--plot-traces]
 ```
 
 - `--proj-name`: Name of the ChipWhisperer project directory (default: "FIXED_IV_RANDOM_STATE_KEY_0")
+- `--variable-key`: Process all raw ChipWhisperer projects with variable secret keys
 - `--analyze-labels`: Analyze and log the distribution of labels
 - `--plot-traces`: Plot sample power traces
 
@@ -23,8 +24,10 @@ python main.py preprocess [--proj-name PROJECT_NAME] [--analyze-labels] [--plot-
 Trains the deep learning model.
 
 ```
-python main.py train --model-type default
+python main.py train [--model-type default] [--variable-key]
 ```
+
+- `--variable-key`: Train model on a variable-key dataset
 
 Currently, only the "default" model type is implemented, which trains a multi-head model for all 32 groups.
 
@@ -33,8 +36,10 @@ Currently, only the "default" model type is implemented, which trains a multi-he
 Evaluates the most recently trained model (based on the timestamp of the model directory) on the test dataset.
 
 ```
-python main.py evaluate
+python main.py evaluate [--variable-key]
 ```
+
+- `--variable-key`: Evaluate model on variable-key test dataset (This dataset uses a different key from training keys)
 
 This will compute and save various performance metrics and plots in the `results/evaluation/<timestamp>/` directory.
 
@@ -43,10 +48,11 @@ This will compute and save various performance metrics and plots in the `results
 Runs key convergence analysis using the most recently trained model to assess how well the model can recover key bits or bytes with increasing number of traces.
 
 ```
-python main.py analyze --analysis-type [bits|bytes|both]
+python main.py analyze [--analysis-type {bits|bytes|both}] [--variable-key]
 ```
 
 - `--analysis-type`: Type of analysis to run ("bits" for 2-bit key groups, "bytes" for key bytes, "both" for both)
+- `--variable-key`: Run analysis on variable-key test dataset (This dataset uses a different key from training keys)
 
 The analysis results and plots are saved in the `results/analysis/<timestamp>/` directory.
 
