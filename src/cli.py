@@ -15,7 +15,6 @@ def main():
 
     # Preprocess subcommand
     preprocess_parser = subparsers.add_parser("preprocess", help="Preprocess raw data")
-    preprocess_parser.add_argument("--proj-name", default="FIXED_IV_RANDOM_STATE_KEY_0", help="Project name for chipwhisperer raw data. DEFAULT = FIXED_IV_RANDOM_STATE_KEY_0")
     preprocess_parser.add_argument("--variable-key", action="store_true", help="Process all five datasets with variable keys")
     preprocess_parser.add_argument("--analyze-labels", action="store_true", help="Analyze label distribution")
     preprocess_parser.add_argument("--plot-traces", action="store_true", help="Plot sample power traces")
@@ -41,8 +40,8 @@ def main():
     if args.command == "preprocess":
         logger.info("Starting preprocessing")
         if args.variable_key:
-            for i in range(5):
-                proj_name = f"FIXED_IV_RANDOM_STATE_KEY_{i}"
+            for i in range(10):
+                proj_name = f"FIXED_IV_RANDOM_STATE_KEY_50000_{i}"
                 processed_file = os.path.join(DATA_PROCESSED_DIR, f'processed_data_{i}.npy')
                 extended_file = os.path.join(DATA_PROCESSED_DIR, f'extended_data_{i}.npy')
                 convert_to_npy.convert(os.path.join(DATA_RAW_DIR, proj_name), processed_file, logger)
@@ -52,7 +51,7 @@ def main():
             if args.plot_traces:
                 plot_power_traces.plot(os.path.join(DATA_PROCESSED_DIR, 'extended_data_0.npy'), logger)
         else:
-            proj_name = args.proj_name
+            proj_name = 'FIXED_IV_RANDOM_STATE_KEY_250000_0'
             processed_file = os.path.join(DATA_PROCESSED_DIR, 'processed_data.npy')
             extended_file = os.path.join(DATA_PROCESSED_DIR, 'extended_data.npy')
             convert_to_npy.convert(os.path.join(DATA_RAW_DIR, proj_name), processed_file, logger)
