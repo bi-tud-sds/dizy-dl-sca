@@ -61,7 +61,7 @@ def get_dataloaders(data_dir, variable_key=False):
         # Load training data from multiple files
         train_power_traces = []
         train_targets = []
-        for i in range(3):
+        for i in range(8):
             file_path = os.path.join(data_dir, f'extended_data_{i}.npy')
             power_traces, targets = load_data(file_path)
             train_power_traces.append(power_traces)
@@ -70,11 +70,11 @@ def get_dataloaders(data_dir, variable_key=False):
         train_targets = np.concatenate(train_targets, axis=0)
 
         # Load validation data
-        val_file = os.path.join(data_dir, 'extended_data_3.npy')
+        val_file = os.path.join(data_dir, 'extended_data_8.npy')
         val_power_traces, val_targets = load_data(val_file)
 
         # Load test data
-        test_file = os.path.join(data_dir, 'extended_data_4.npy')
+        test_file = os.path.join(data_dir, 'extended_data_9.npy')
         test_power_traces, test_targets = load_data(test_file)
     else:
         # Load single dataset and split
