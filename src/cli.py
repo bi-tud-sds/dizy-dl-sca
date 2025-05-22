@@ -15,7 +15,7 @@ def main():
 
     # Preprocess subcommand
     preprocess_parser = subparsers.add_parser("preprocess", help="Preprocess raw data")
-    preprocess_parser.add_argument("--variable-key", action="store_true", help="Process all five datasets with variable keys")
+    preprocess_parser.add_argument("--variable-key", action="store_true", help="Process all ten collected datasets with variable keys")
     preprocess_parser.add_argument("--analyze-labels", action="store_true", help="Analyze label distribution")
     preprocess_parser.add_argument("--plot-traces", action="store_true", help="Plot sample power traces")
 
