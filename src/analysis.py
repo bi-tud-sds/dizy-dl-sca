@@ -250,7 +250,7 @@ def run_analysis(model_path, analysis_type, variable_key, logger):
     os.makedirs(results_dir, exist_ok=True)
 
     if variable_key:
-        data_path = os.path.join(DATA_PROCESSED_DIR, 'extended_data_4.npy')
+        data_path = os.path.join(DATA_PROCESSED_DIR, 'extended_data_9.npy')
     else:
         data_path = os.path.join(DATA_PROCESSED_DIR, 'extended_data.npy')
 
