@@ -15,6 +15,7 @@ def main():
 
     # Preprocess subcommand
     preprocess_parser = subparsers.add_parser("preprocess", help="Preprocess raw data")
+    preprocess_parser.add_argument("--small-dataset", action="store_true", help="Limit processing to the first 100K power traces. Only available for fixed-key dataset")
     preprocess_parser.add_argument("--variable-key", action="store_true", help="Process all ten collected datasets with variable keys")
     preprocess_parser.add_argument("--analyze-labels", action="store_true", help="Analyze label distribution")
     preprocess_parser.add_argument("--plot-traces", action="store_true", help="Plot sample power traces")
@@ -54,7 +55,10 @@ def main():
             proj_name = 'FIXED_IV_RANDOM_STATE_KEY_250000_0'
             processed_file = os.path.join(DATA_PROCESSED_DIR, 'processed_data.npy')
             extended_file = os.path.join(DATA_PROCESSED_DIR, 'extended_data.npy')
-            convert_to_npy.convert(os.path.join(DATA_RAW_DIR, proj_name), processed_file, logger)
+            if args.small_dataset:
+                convert_to_npy.convert(os.path.join(DATA_RAW_DIR, proj_name), processed_file, logger, limit=100000)
+            else:
+                convert_to_npy.convert(os.path.join(DATA_RAW_DIR, proj_name), processed_file, logger)
             calculate_sbox_output.calculate(processed_file, extended_file, logger)
             if args.analyze_labels:
                 analyze_label_distribution.analyze(extended_file, logger)
