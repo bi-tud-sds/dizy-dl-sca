@@ -22,7 +22,7 @@ def main():
 
     # Train subcommand
     train_parser = subparsers.add_parser("train", help="Train models")
-    train_parser.add_argument("--model-type", choices=["default", "separate"], default="default", help="Model type")
+    train_parser.add_argument("--model-type", choices=["MultiHeadModel", "SeparateNetworksModel"], default="MultiHeadModel", help="Model type. Default is MultiHeadModel.")
     train_parser.add_argument("--variable-key", action="store_true", help="Train model with variable-key dataset")
     train_parser.add_argument("--group-idx", type=int, help="Group index for separate model")
 
@@ -68,17 +68,17 @@ def main():
 
     elif args.command == "train":
         logger.info("Starting training")
-        if args.model_type == "default":
-            train.train_default_model(
-                NUM_EPOCHS,
-                FINE_TUNE_EPOCHS,
-                LEARNING_RATE,
-                FINE_TUNE_LR,
-                EARLY_STOPPING_PATIENCE,
-                FINE_TUNE_EARLY_STOPPING_PATIENCE,
-                args.variable_key,
-                logger
-            )
+        train.train(
+            model_type=args.model_type,
+            num_epochs=NUM_EPOCHS,
+            fine_tune_epochs=FINE_TUNE_EPOCHS,
+            lr=LEARNING_RATE,
+            fine_tune_lr=FINE_TUNE_LR,
+            early_stopping_patience=EARLY_STOPPING_PATIENCE,
+            fine_tune_early_stopping_patience=FINE_TUNE_EARLY_STOPPING_PATIENCE,
+            variable_key=args.variable_key,
+            logger=logger
+        )
         logger.info("Training completed")
 
     elif args.command == "evaluate":
