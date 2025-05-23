@@ -1,7 +1,7 @@
 import os
 import torch
 import torch.nn as nn
-from src.models.model import MultiHeadModel
+import src.models.model as models
 from src.models.data_loader import get_dataloaders
 from src.utils import get_latest_model_dir
 from config.config import DATA_PROCESSED_DIR
@@ -11,6 +11,7 @@ import numpy as np
 import seaborn as sns
 import pandas as pd
 import pickle
+import json
 
 # Set device
 device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
@@ -31,9 +32,10 @@ def compute_metrics(model, dataloader):
     return all_preds, all_targets
 
 # Function to evaluate and plot for a given model
-def evaluate_model(model_path, test_loader, save_dir):
-    # Load model
-    model = MultiHeadModel().to(device)
+def evaluate_model(model_type, model_path, test_loader, save_dir):
+    # Dynamically load the model based on model_type
+    model_class = getattr(models, model_type)
+    model = model_class().to(device)
     model.load_state_dict(torch.load(model_path))
     model.eval()
 
@@ -188,7 +190,7 @@ def plot_aggregate_accuracy_over_epochs(model_dir, save_dir):
     except FileNotFoundError:
         print("\nAggregate accuracy history files not found.")
 
-#  Function to plot training and validation loss over epochs
+# Function to plot training and validation loss over epochs
 def plot_loss_over_epochs(model_dir, save_dir):
     try:
         with open(os.path.join(model_dir, 'train_loss_history.pkl'), 'rb') as f:
@@ -221,10 +223,24 @@ def run_evaluation(variable_key, logger):
     results_dir = os.path.join('results', 'evaluation', timestamp)
     os.makedirs(results_dir, exist_ok=True)
 
-    model_path = os.path.join(latest_model_dir, 'best_fine_tuned_model.pth')
+    # Load metadata to determine model type
+    metadata_path = os.path.join(latest_model_dir, 'metadata.json')
+    with open(metadata_path, 'r') as f:
+        metadata = json.load(f)
+    model_type = metadata['model']
+
+    # Set model path based on model type
+    if model_type == "MultiHeadModel":
+        model_path = os.path.join(latest_model_dir, 'best_fine_tuned_model.pth')
+    elif model_type == "SeparateNetworksModel":
+        model_path = os.path.join(latest_model_dir, 'best_model.pth')
+    else:
+        logger.error(f"Unknown model type: {model_type}")
+        return
+
     logger.info(f"Evaluating model from {model_path}")
     _, _, test_loader = get_dataloaders(DATA_PROCESSED_DIR, variable_key)
-    evaluate_model(model_path, test_loader, results_dir)
+    evaluate_model(model_type, model_path, test_loader, results_dir)
     plot_accuracy_evolution(latest_model_dir, results_dir)
     plot_aggregate_accuracy_over_epochs(latest_model_dir, results_dir)
     plot_loss_over_epochs(latest_model_dir, results_dir)
