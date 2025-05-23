@@ -2,6 +2,32 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
+class SeparateNetworksModel(nn.Module):
+    def __init__(self):
+        super(SeparateNetworksModel, self).__init__()
+        # Create 32 separate networks for each 5-bit group
+        self.networks = nn.ModuleList([self._create_subnetwork() for _ in range(32)])
+
+    def _create_subnetwork(self):
+        # Define a lightweight CNN for each 5-bit group
+        return nn.Sequential(
+            nn.Conv1d(in_channels=1, out_channels=5, kernel_size=3, stride=1, padding=0),  # Output: (batch_size, 5, 148)
+            nn.ReLU(),
+            nn.MaxPool1d(kernel_size=2, stride=2),  # Output: (batch_size, 5, 74)
+            nn.Flatten(),  # Output: (batch_size, 5*74 = 370)
+            nn.Linear(370, 32),  # Output: (batch_size, 32)
+            nn.ReLU(),
+            nn.Linear(32, 32),  # Output: (batch_size, 32) - 32 classes for the 5-bit group
+        )
+
+    def forward(self, x):
+        # Input shape: (batch_size, 1, 150)
+        # Process input through each of the 32 networks
+        outputs = [network(x) for network in self.networks]  # List of 32 tensors, each (batch_size, 32)
+        # Stack outputs to get (batch_size, 32, 32)
+        outputs = torch.stack(outputs, dim=1)
+        return outputs
+
 class MultiHeadModel(nn.Module):
     def __init__(self):
         super(MultiHeadModel, self).__init__()
