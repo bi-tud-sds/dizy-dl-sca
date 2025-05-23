@@ -92,11 +92,7 @@ def main():
         if latest_model_dir is None:
             logger.error("No model directories found.")
             return
-        model_path = os.path.join(latest_model_dir, 'best_fine_tuned_model.pth')
-        if not os.path.exists(model_path):
-            logger.error(f"Model file not found at {model_path}")
-            return
-        run_analysis(model_path, args.analysis_type, args.variable_key, logger)
+        run_analysis(latest_model_dir, args.analysis_type, args.variable_key, logger)
 
     else:
         parser.print_help()

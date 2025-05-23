@@ -2,7 +2,8 @@ import numpy as np
 import torch
 import torch.nn as nn
 import os
-from src.models.model import MultiHeadModel
+import json
+import src.models.model as models  # Import module to access model classes dynamically
 from src.utils import compute_norm_params, normalize
 from config.config import DATA_PROCESSED_DIR
 from src.dizy import Variant, gen_round_constants
@@ -12,9 +13,10 @@ import matplotlib.pyplot as plt
 # Set device
 device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
 
-def load_model(model_path):
-    """Load the pre-trained model from the given path."""
-    model = MultiHeadModel().to(device)
+def load_model(model_type, model_path):
+    """Load the pre-trained model based on model_type and model_path."""
+    model_class = getattr(models, model_type)
+    model = model_class().to(device)
     model.load_state_dict(torch.load(model_path))
     model.eval()
     return model
@@ -84,12 +86,12 @@ def plot_group_convergence(n_traces_list, avg_ranks_list, save_path):
     plt.savefig(save_path, dpi=300)
     plt.close()
 
-def run_bits_convergence(model_path, data_path, save_dir, logger):
+def run_bits_convergence(model_type, model_path, data_path, save_dir, logger):
     """Run key bits convergence analysis."""
     logger.info("Starting key bits convergence analysis")
     
     # Load model
-    model = load_model(model_path)
+    model = load_model(model_type, model_path)
     
     # Load data
     power_traces, keys, initial_states = load_data(data_path)
@@ -183,12 +185,12 @@ def plot_byte_convergence(n_traces_list, avg_ranks_list, save_path):
     plt.savefig(save_path)
     plt.close()
 
-def run_bytes_convergence(model_path, data_path, save_dir, logger):
+def run_bytes_convergence(model_type, model_path, data_path, save_dir, logger):
     """Run key bytes convergence analysis."""
     logger.info("Starting key bytes convergence analysis")
     
     # Load model
-    model = load_model(model_path)
+    model = load_model(model_type, model_path)
     
     # Load data
     power_traces, keys, initial_states = load_data(data_path)
@@ -242,22 +244,47 @@ def run_bytes_convergence(model_path, data_path, save_dir, logger):
     plot_byte_convergence(n_traces_list, avg_ranks_list, save_path)
     logger.info(f"Key bytes convergence plot saved to {save_path}")
 
-def run_analysis(model_path, analysis_type, variable_key, logger):
+def run_analysis(latest_model_dir, analysis_type, variable_key, logger):
     """Orchestrate the key convergence analysis and save results."""
-    latest_model_dir = os.path.dirname(model_path)
     timestamp = os.path.basename(latest_model_dir)
     results_dir = os.path.join('results', 'analysis', timestamp)
     os.makedirs(results_dir, exist_ok=True)
 
+    # Load metadata to determine model type
+    metadata_path = os.path.join(latest_model_dir, 'metadata.json')
+    try:
+        with open(metadata_path, 'r') as f:
+            metadata = json.load(f)
+        model_type = metadata['model']
+    except (FileNotFoundError, KeyError, json.JSONDecodeError) as e:
+        logger.error(f"Error loading metadata from {metadata_path}: {e}")
+        return
+
+    # Set correct model_path based on model_type
+    if model_type == "MultiHeadModel":
+        model_path = os.path.join(latest_model_dir, 'best_fine_tuned_model.pth')
+    elif model_type == "SeparateNetworksModel":
+        model_path = os.path.join(latest_model_dir, 'best_model.pth')
+    else:
+        logger.error(f"Unknown model type: {model_type}")
+        return
+
+    # Check if the model file exists
+    if not os.path.exists(model_path):
+        logger.error(f"Model file not found: {model_path}")
+        return
+
+    # Set data path based on variable_key
     if variable_key:
         data_path = os.path.join(DATA_PROCESSED_DIR, 'extended_data_9.npy')
     else:
         data_path = os.path.join(DATA_PROCESSED_DIR, 'extended_data.npy')
 
+    # Run the selected analysis types
     if analysis_type in ["bits", "both"]:
         logger.info("Running key bits convergence analysis")
-        run_bits_convergence(model_path, data_path, results_dir, logger)
+        run_bits_convergence(model_type, model_path, data_path, results_dir, logger)
     if analysis_type in ["bytes", "both"]:
         logger.info("Running key bytes convergence analysis")
-        run_bytes_convergence(model_path, data_path, results_dir, logger)
+        run_bytes_convergence(model_type, model_path, data_path, results_dir, logger)
     logger.info(f"Key convergence analysis completed. Results saved in {results_dir}")
