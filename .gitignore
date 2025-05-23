@@ -7,8 +7,8 @@ __pycache__/
 # macOS-specific files
 .DS_Store
 
-# Processed data and output files
-/data/processed
+# Data and output files
+/data
 /results
 
 # Trained models
