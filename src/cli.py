@@ -2,8 +2,9 @@
 import argparse
 import os
 from src.logger import setup_logger
-from config.config import LOG_DIR, DATA_RAW_DIR, DATA_PROCESSED_DIR
+from config.config import DATASET_URL, LOG_DIR, DATA_RAW_DIR, DATA_PROCESSED_DIR
 from config.config import LEARNING_RATE, FINE_TUNE_LR, NUM_EPOCHS, FINE_TUNE_EPOCHS, EARLY_STOPPING_PATIENCE, FINE_TUNE_EARLY_STOPPING_PATIENCE
+from src import download
 from src.preprocessing import convert_to_npy, calculate_sbox_output, analyze_label_distribution, plot_power_traces
 from src.models import train, evaluate
 from src.utils import get_latest_model_dir
@@ -12,6 +13,9 @@ from src.analysis import run_analysis
 def main():
     parser = argparse.ArgumentParser(description="DIZY SCA Pipeline")
     subparsers = parser.add_subparsers(dest="command", required=True)
+
+    # Download subcommand
+    download_parser = subparsers.add_parser("download", help="Download raw datasets")
 
     # Preprocess subcommand
     preprocess_parser = subparsers.add_parser("preprocess", help="Preprocess raw data")
@@ -38,7 +42,11 @@ def main():
     args = parser.parse_args()
     logger = setup_logger(LOG_DIR, args.command)
 
-    if args.command == "preprocess":
+    if args.command == "download":
+        download_path = f'{DATA_RAW_DIR}/dataset.zip'
+        download.download(DATASET_URL, download_path, DATA_RAW_DIR, logger)
+
+    elif args.command == "preprocess":
         logger.info("Starting preprocessing")
         if args.variable_key:
             for i in range(10):
