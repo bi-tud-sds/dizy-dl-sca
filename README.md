@@ -6,6 +6,17 @@ This project implements a deep learning-based side-channel attack on the DIZY st
 
 The project is controlled via a command-line interface (CLI) with the following subcommands:
 
+
+### download
+
+Downloads and decompresses the power traces dataset.
+
+```
+python main.py download
+```
+
+**Note:** The dataset is hosted on Google Drive and is publicly available. The download script uses the dataset URL specified in the configuration file. The current dataset file ID is listed in the configuration file template, `config/config.py.template`.
+
 ### preprocess
 
 Preprocesses the raw data from a ChipWhisperer project.
