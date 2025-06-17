@@ -31,7 +31,7 @@ class SeparateNetworksModel(nn.Module):
 class MultiHeadModel(nn.Module):
     def __init__(self):
         super(MultiHeadModel, self).__init__()
-        # Backbone layers as per the table
+        # Backbone layers
         self.conv1 = nn.Conv1d(in_channels=1, out_channels=10, kernel_size=3, stride=1, padding=0)
         self.pool1 = nn.MaxPool1d(kernel_size=2, stride=2)
         self.flatten = nn.Flatten()
@@ -41,8 +41,14 @@ class MultiHeadModel(nn.Module):
         self.fc4 = nn.Linear(64, 64)
         # Dropout for regularization
         self.dropout = nn.Dropout(0.5)
-        # 32 output heads, each with 32 units
-        self.heads = nn.ModuleList([nn.Linear(64, 32) for _ in range(32)])
+        # 32 output heads
+        self.heads = nn.ModuleList([
+            nn.Sequential(
+                nn.Linear(64, 48),
+                nn.ReLU(),
+                nn.Linear(48, 32)   # Final layer outputting logits
+            ) for _ in range(32)
+        ])
 
     def forward(self, x):
         # Input shape: (batch_size, 1, 150)
