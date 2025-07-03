@@ -69,6 +69,26 @@ def compute_group_rank(log_probs, correct_key_bits):
     rank = np.where(sorted_indices == correct_key_bits)[0][0] + 1
     return rank
 
+def estimate_traces_for_convergence(all_log_key_bits_probs, correct_key_bits, group_idx, n_traces_total, logger):
+    """Estimate the number of traces required for the group to reach an average rank of 1."""
+    STEP_SIZE = 50
+    N_REPEATS = 5
+    n_traces = STEP_SIZE
+    while n_traces <= n_traces_total:
+        ranks = []
+        for _ in range(N_REPEATS):
+            indices = np.random.choice(n_traces_total, n_traces, replace=False)
+            log_probs = np.sum(all_log_key_bits_probs[indices, group_idx, :], axis=0)
+            rank = compute_group_rank(log_probs, correct_key_bits[group_idx])
+            ranks.append(rank)
+        avg_rank = np.mean(ranks)
+        if avg_rank == 1:
+            logger.info(f"Group {group_idx} reached average rank 1 at {n_traces} traces")
+            return n_traces
+        n_traces += STEP_SIZE
+    logger.warning(f"Group {group_idx} did not converge within {n_traces_total} traces")
+    return None  # Should not occur for convergent groups, but included as a safeguard
+
 def plot_group_convergence(n_traces_list, avg_ranks_list, save_path):
     """Plot convergence of each group's rank."""
     fig, axes = plt.subplots(4, 8, figsize=(24, 12), sharex=True, sharey=True)
@@ -119,7 +139,7 @@ def run_bits_convergence(model_type, model_path, data_path, save_dir, logger):
     # Compute log key bits probs
     all_log_key_bits_probs = compute_all_log_key_bits_probs(all_probs, initial_states, round_constant, variant)
     
-    # Define trace list and repeats
+    # Define trace list and repeats for initial convergence analysis
     n_traces_list = [1, 10, 50, 100, 500, 1000, 5000, 10000, 20000, 50000]
     n_repeats = 5
     
@@ -147,28 +167,37 @@ def run_bits_convergence(model_type, model_path, data_path, save_dir, logger):
     logger.info(f"Key bits convergence plot saved to {save_path}")
 
     # Analyze convergence: average rank must be 1 at n_traces = 10000, 20000, 50000
-    rows = []
     converged_list = []
     target_indices = [7, 8, 9]  # Indices for 10000, 20000, 50000 in n_traces_list
     for g in range(32):
         avg_ranks = avg_ranks_list[g]
-        # Check if all three target sizes are available and have avg_rank == 1.0
         if (n_traces_total >= 50000 and
             all(not np.isnan(avg_ranks[i]) and avg_ranks[i] == 1.0 for i in target_indices)):
-            converged = 1
+            converged_list.append(1)
         else:
-            converged = 0
-        converged_list.append(converged)
-        rows.append({
-            'group_number': g,
-            'converged': converged,
-        })
+            converged_list.append(0)
     total_converged = sum(converged_list)
-    for row in rows:
-        row['total_converged'] = total_converged
+
+    # Estimate traces required for convergence for convergent groups
+    traces_to_converge_list = [None] * 32
+    for g in range(32):
+        if converged_list[g]:
+            logger.info(f"Estimating traces for convergence for group {g}...")
+            traces_to_converge = estimate_traces_for_convergence(
+                all_log_key_bits_probs, correct_key_bits, g, n_traces_total, logger
+            )
+            traces_to_converge_list[g] = traces_to_converge
 
     # Save results to CSV
-    df = pd.DataFrame(rows)[['group_number', 'converged', 'total_converged']]
+    rows = []
+    for g in range(32):
+        rows.append({
+            'group_number': g,
+            'converged': converged_list[g],
+            'traces_to_convergence': traces_to_converge_list[g],
+            'total_converged': total_converged
+        })
+    df = pd.DataFrame(rows)[['group_number', 'converged', 'traces_to_convergence', 'total_converged']]
     csv_path = os.path.join(save_dir, 'convergence_results.csv')
     df.to_csv(csv_path, index=False)
     logger.info(f"Total number of converged groups: {total_converged}")
