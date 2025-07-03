@@ -9,6 +9,8 @@ from config.config import DATA_PROCESSED_DIR
 from src.dizy import Variant, gen_round_constants
 from src.inverse_sbox import get_key_bits
 import matplotlib.pyplot as plt
+import math
+import pandas as pd
 
 # Set device
 device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
@@ -139,10 +141,38 @@ def run_bits_convergence(model_type, model_path, data_path, save_dir, logger):
             avg_ranks_list[g].append(avg_rank)
             logger.info(f"Group {g}, {n_traces} traces, Avg Rank: {avg_rank:.2f}")
     
-    # Plot and save
+    # Plot convergence
     save_path = os.path.join(save_dir, 'group_convergence.png')
     plot_group_convergence(n_traces_list, avg_ranks_list, save_path)
     logger.info(f"Key bits convergence plot saved to {save_path}")
+
+    # Analyze convergence: average rank must be 1 at n_traces = 10000, 20000, 50000
+    rows = []
+    converged_list = []
+    target_indices = [7, 8, 9]  # Indices for 10000, 20000, 50000 in n_traces_list
+    for g in range(32):
+        avg_ranks = avg_ranks_list[g]
+        # Check if all three target sizes are available and have avg_rank == 1.0
+        if (n_traces_total >= 50000 and
+            all(not np.isnan(avg_ranks[i]) and avg_ranks[i] == 1.0 for i in target_indices)):
+            converged = 1
+        else:
+            converged = 0
+        converged_list.append(converged)
+        rows.append({
+            'group_number': g,
+            'converged': converged,
+        })
+    total_converged = sum(converged_list)
+    for row in rows:
+        row['total_converged'] = total_converged
+
+    # Save results to CSV
+    df = pd.DataFrame(rows)[['group_number', 'converged', 'total_converged']]
+    csv_path = os.path.join(save_dir, 'convergence_results.csv')
+    df.to_csv(csv_path, index=False)
+    logger.info(f"Total number of converged groups: {total_converged}")
+    logger.info(f"Convergence results saved to {csv_path}")
 
 def compute_key_byte_log_probs(log_key_bits_probs_subset, groups):
     """Compute log probabilities for a key byte across a subset of traces."""
