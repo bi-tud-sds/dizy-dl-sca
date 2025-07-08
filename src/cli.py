@@ -60,14 +60,18 @@ def main():
             if args.plot_traces:
                 plot_power_traces.plot(os.path.join(DATA_PROCESSED_DIR, 'extended_data_0.npy'), logger)
         else:
-            proj_name = 'FIXED_IV_RANDOM_STATE_KEY_250000_0'
+            proj_name = 'FIXED_IV_RANDOM_STATE_250000'
             processed_file = os.path.join(DATA_PROCESSED_DIR, 'processed_data.npy')
+            analysis_file = os.path.join(DATA_PROCESSED_DIR, 'analysis_data.npy')
             extended_file = os.path.join(DATA_PROCESSED_DIR, 'extended_data.npy')
+            extended_analysis_file = os.path.join(DATA_PROCESSED_DIR, 'extended_analysis_data.npy')
+            convert_to_npy.convert(os.path.join(DATA_RAW_DIR, proj_name), analysis_file, logger, trace_slice=slice(0, 50000))
             if args.small_dataset:
-                convert_to_npy.convert(os.path.join(DATA_RAW_DIR, proj_name), processed_file, logger, limit=100000)
+                convert_to_npy.convert(os.path.join(DATA_RAW_DIR, proj_name), processed_file, logger, trace_slice=slice(50000, 150000))
             else:
-                convert_to_npy.convert(os.path.join(DATA_RAW_DIR, proj_name), processed_file, logger)
+                convert_to_npy.convert(os.path.join(DATA_RAW_DIR, proj_name), processed_file, logger, trace_slice=slice(50000, None))
             calculate_sbox_output.calculate(processed_file, extended_file, logger)
+            calculate_sbox_output.calculate(analysis_file, extended_analysis_file, logger)
             if args.analyze_labels:
                 analyze_label_distribution.analyze(extended_file, logger)
             if args.plot_traces:

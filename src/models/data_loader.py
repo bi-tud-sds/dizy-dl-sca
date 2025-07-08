@@ -73,16 +73,20 @@ def get_dataloaders(data_dir, variable_key=False):
         val_file = os.path.join(data_dir, 'extended_data_8.npy')
         val_power_traces, val_targets = load_data(val_file)
 
-        # Load test data
+        # Load test/analysis data
         test_file = os.path.join(data_dir, 'extended_data_9.npy')
         test_power_traces, test_targets = load_data(test_file)
     else:
-        # Load single dataset and split
+        # Load training and validation data
         data_path = os.path.join(data_dir, 'extended_data.npy')
         power_traces, targets = load_data(data_path)
-        (train_power_traces, train_targets), (val_power_traces, val_targets), (test_power_traces, test_targets) = split_data(
-            power_traces, targets
+        train_power_traces, val_power_traces, train_targets, val_targets = train_test_split(
+            power_traces, targets, train_size=0.9, random_state=42
         )
+
+        # Load test/analysis data
+        data_path = os.path.join(data_dir, 'extended_analysis_data.npy')
+        test_power_traces, test_targets = load_data(data_path)
 
     # Create datasets
     train_dataset, val_dataset, test_dataset = create_datasets(
