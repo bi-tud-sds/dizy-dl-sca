@@ -4,11 +4,10 @@ import os
 from src.logger import setup_logger
 from config.config import DATASET_URL, LOG_DIR, DATA_RAW_DIR, DATA_PROCESSED_DIR
 from config.config import LEARNING_RATE, FINE_TUNE_LR, NUM_EPOCHS, FINE_TUNE_EPOCHS, EARLY_STOPPING_PATIENCE, FINE_TUNE_EARLY_STOPPING_PATIENCE
-from src import download
+from src import download, analyze
 from src.preprocessing import convert_to_npy, calculate_sbox_output, analyze_label_distribution, plot_power_traces
 from src.models import train, evaluate
 from src.utils import get_latest_model_dir
-from src.analysis import run_analysis
 
 def main():
     parser = argparse.ArgumentParser(description="DIZY SCA Pipeline")
@@ -104,7 +103,7 @@ def main():
         if latest_model_dir is None:
             logger.error("No model directories found.")
             return
-        run_analysis(latest_model_dir, args.analysis_type, args.variable_key, logger)
+        analyze.run_analysis(latest_model_dir, args.analysis_type, args.variable_key, logger)
 
     else:
         parser.print_help()
