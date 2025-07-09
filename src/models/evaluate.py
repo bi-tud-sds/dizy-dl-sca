@@ -213,41 +213,125 @@ def plot_loss_over_epochs(model_dir, save_dir):
     except FileNotFoundError:
         print("\nLoss history files not found.")
 
-def run_evaluation(variable_key, logger):
-    latest_model_dir = get_latest_model_dir()
-    if latest_model_dir is None:
-        logger.error("No model directories found.")
-        return
+# Function to plot combined training and validation loss over epochs for two models
+def plot_combined_loss_over_epochs(model_dir1, model_dir2, save_dir):
+    label1 = os.path.basename(model_dir1)
+    label2 = os.path.basename(model_dir2)
+    try:
+        # Load loss histories for model1
+        with open(os.path.join(model_dir1, 'train_loss_history.pkl'), 'rb') as f:
+            train_loss_history1 = pickle.load(f)
+        with open(os.path.join(model_dir1, 'val_loss_history.pkl'), 'rb') as f:
+            val_loss_history1 = pickle.load(f)
+        epochs1 = range(1, len(train_loss_history1) + 1)
 
-    timestamp = os.path.basename(latest_model_dir)
-    results_dir = os.path.join('results', 'evaluation', timestamp)
-    os.makedirs(results_dir, exist_ok=True)
+        # Load loss histories for model2
+        with open(os.path.join(model_dir2, 'train_loss_history.pkl'), 'rb') as f:
+            train_loss_history2 = pickle.load(f)
+        with open(os.path.join(model_dir2, 'val_loss_history.pkl'), 'rb') as f:
+            val_loss_history2 = pickle.load(f)
+        epochs2 = range(1, len(train_loss_history2) + 1)
 
-    # Load metadata to determine model type
-    metadata_path = os.path.join(latest_model_dir, 'metadata.json')
-    with open(metadata_path, 'r') as f:
-        metadata = json.load(f)
-    model_type = metadata['model']
+        # Plot combined loss
+        plt.figure(figsize=(10, 6))
+        plt.plot(epochs1, train_loss_history1, 'b-', label=f'{label1} Training')
+        plt.plot(epochs1, val_loss_history1, 'b--', label=f'{label1} Validation')
+        plt.plot(epochs2, train_loss_history2, 'r-', label=f'{label2} Training')
+        plt.plot(epochs2, val_loss_history2, 'r--', label=f'{label2} Validation')
+        plt.xlabel('Epoch')
+        plt.ylabel('Loss')
+        plt.title('Comparison of Training and Validation Loss Over Epochs')
+        plt.legend()
+        plt.grid(True)
+        save_path = os.path.join(save_dir, 'combined_loss_over_epochs.png')
+        plt.savefig(save_path)
+        plt.close()
+    except FileNotFoundError as e:
+        print(f"Loss history files not found for one or both models: {e}")
 
-    # Set model path based on model type
-    if model_type == "MultiHeadModel":
-        model_path = os.path.join(latest_model_dir, 'best_fine_tuned_model.pth')
-    elif model_type == "SeparateNetworksModel":
-        model_path = os.path.join(latest_model_dir, 'best_model.pth')
-    else:
-        logger.error(f"Unknown model type: {model_type}")
-        return
+def plot_combined_accuracy_over_epochs(model_dir1, model_dir2, save_dir):
+    label1 = os.path.basename(model_dir1)
+    label2 = os.path.basename(model_dir2)
+    try:
+        # Load accuracy histories for model1
+        with open(os.path.join(model_dir1, 'train_accuracy_history.pkl'), 'rb') as f:
+            train_accuracy_history1 = pickle.load(f)
+        with open(os.path.join(model_dir1, 'val_accuracy_history.pkl'), 'rb') as f:
+            val_accuracy_history1 = pickle.load(f)
+        epochs1 = range(1, len(train_accuracy_history1) + 1)
 
-    logger.info(f"Evaluating model from {model_path}")
-    _, _, test_loader = get_dataloaders(DATA_PROCESSED_DIR, variable_key)
-    evaluate_model(model_type, model_path, test_loader, results_dir)
-    plot_accuracy_evolution(latest_model_dir, results_dir)
-    plot_aggregate_accuracy_over_epochs(latest_model_dir, results_dir)
-    plot_loss_over_epochs(latest_model_dir, results_dir)
-    logger.info(f"Evaluation complete. Results saved in {results_dir}")
+        # Load accuracy histories for model2
+        with open(os.path.join(model_dir2, 'train_accuracy_history.pkl'), 'rb') as f:
+            train_accuracy_history2 = pickle.load(f)
+        with open(os.path.join(model_dir2, 'val_accuracy_history.pkl'), 'rb') as f:
+            val_accuracy_history2 = pickle.load(f)
+        epochs2 = range(1, len(train_accuracy_history2) + 1)
+
+        # Plot combined accuracy
+        plt.figure(figsize=(10, 6))
+        plt.plot(epochs1, [acc * 100 for acc in train_accuracy_history1], 'b-', label=f'{label1} Training')
+        plt.plot(epochs1, [acc * 100 for acc in val_accuracy_history1], 'b--', label=f'{label1} Validation')
+        plt.plot(epochs2, [acc * 100 for acc in train_accuracy_history2], 'r-', label=f'{label2} Training')
+        plt.plot(epochs2, [acc * 100 for acc in val_accuracy_history2], 'r--', label=f'{label2} Validation')
+        plt.axhline(y=3.125, color='g', linestyle='--', label='Random Guessing (3.125%)')
+        plt.xlabel('Epoch')
+        plt.ylabel('Accuracy (%)')
+        plt.title('Comparison of Aggregate Accuracy Over Epochs')
+        plt.legend()
+        plt.grid(True)
+        save_path = os.path.join(save_dir, 'combined_accuracy_over_epochs.png')
+        plt.savefig(save_path)
+        plt.close()
+    except FileNotFoundError as e:
+        print(f"Accuracy history files not found for one or both models: {e}")
+
+def run_evaluation(model_dirs, variable_key, logger):
+    for model_dir in model_dirs:
+        timestamp = os.path.basename(model_dir)
+        results_dir = os.path.join('results', 'evaluation', timestamp)
+        os.makedirs(results_dir, exist_ok=True)
+
+        # Load metadata to determine model type
+        metadata_path = os.path.join(model_dir, 'metadata.json')
+        try:
+            with open(metadata_path, 'r') as f:
+                metadata = json.load(f)
+            model_type = metadata['model']
+        except (FileNotFoundError, KeyError, json.JSONDecodeError) as e:
+            logger.error(f"Error loading metadata from {metadata_path}: {e}")
+            continue
+
+        # Set model path based on model type
+        if model_type == "MultiHeadModel":
+            model_path = os.path.join(model_dir, 'best_fine_tuned_model.pth')
+        elif model_type == "SeparateNetworksModel":
+            model_path = os.path.join(model_dir, 'best_model.pth')
+        else:
+            logger.error(f"Unknown model type: {model_type}")
+            continue
+
+        if not os.path.exists(model_path):
+            logger.error(f"Model file not found: {model_path}")
+            continue
+
+        logger.info(f"Evaluating model from {model_path}")
+        _, _, test_loader = get_dataloaders(DATA_PROCESSED_DIR, variable_key)
+        evaluate_model(model_type, model_path, test_loader, results_dir)
+        plot_accuracy_evolution(model_dir, results_dir)
+        plot_aggregate_accuracy_over_epochs(model_dir, results_dir)
+        plot_loss_over_epochs(model_dir, results_dir)
+        logger.info(f"Evaluation for {timestamp} complete. Results saved in {results_dir}")
+
+    # If two models are provided, generate comparison plot for loss
+    if len(model_dirs) == 2:
+        ts1 = os.path.basename(model_dirs[0])
+        ts2 = os.path.basename(model_dirs[1])
+        comparison_dir = os.path.join('results', 'evaluation', f'comparison_{ts1}_{ts2}')
+        os.makedirs(comparison_dir, exist_ok=True)
+        logger.info(f"Generating combined loss over epochs plot for models {ts1} and {ts2}")
+        plot_combined_loss_over_epochs(model_dirs[0], model_dirs[1], comparison_dir)
+        plot_combined_accuracy_over_epochs(model_dirs[0], model_dirs[1], comparison_dir)
+        logger.info(f"Combined loss over epochs plot saved to {comparison_dir}")
 
 if __name__ == "__main__":
-    # For standalone testing
-    from src.utils import setup_logger, LOG_DIR
-    logger = setup_logger(LOG_DIR, "evaluate")
-    run_evaluation(logger)
+    pass

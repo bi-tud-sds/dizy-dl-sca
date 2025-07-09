@@ -32,6 +32,7 @@ def main():
     # Evaluate subcommand
     evaluate_parser = subparsers.add_parser("evaluate", help="Evaluate the most recent model")
     evaluate_parser.add_argument("--variable-key", action="store_true", help="Evaluate model using variable-key test dataset")
+    evaluate_parser.add_argument("--models", nargs=2, help="Two model timestamps to compare")
 
     # Analyze subcommand
     analyze_parser = subparsers.add_parser("analyze", help="Run key convergence analysis")
@@ -94,7 +95,19 @@ def main():
 
     elif args.command == "evaluate":
         logger.info("Starting evaluation")
-        evaluate.run_evaluation(args.variable_key, logger)
+        if args.models is None:
+            latest_model_dir = get_latest_model_dir()
+            if latest_model_dir is None:
+                logger.error("No model directories found.")
+                return
+            model_dirs = [latest_model_dir]
+        else:
+            model_dirs = [os.path.join('models', ts) for ts in args.models]
+            for model_dir in model_dirs:
+                if not os.path.exists(model_dir):
+                    logger.error(f"Model directory not found: {model_dir}")
+                    return
+        evaluate.run_evaluation(model_dirs, args.variable_key, logger)
         logger.info("Evaluation completed")
 
     elif args.command == "analyze":
