@@ -203,107 +203,7 @@ def run_bits_convergence(model_type, model_path, data_path, save_dir, logger):
     logger.info(f"Total number of converged groups: {total_converged}")
     logger.info(f"Convergence results saved to {csv_path}")
 
-def compute_key_byte_log_probs(log_key_bits_probs_subset, groups):
-    """Compute log probabilities for a key byte across a subset of traces."""
-    n_traces = log_key_bits_probs_subset.shape[0]
-    log_probs = np.zeros(256)
-    for b in range(256):
-        k3 = (b >> 6) & 3
-        k2 = (b >> 4) & 3
-        k1 = (b >> 2) & 3
-        k0 = b & 3
-        for t in range(n_traces):
-            log_probs[b] += (
-                log_key_bits_probs_subset[t, groups[0], k0] +
-                log_key_bits_probs_subset[t, groups[1], k1] +
-                log_key_bits_probs_subset[t, groups[2], k2] +
-                log_key_bits_probs_subset[t, groups[3], k3]
-            )
-    return log_probs
-
-def compute_byte_rank(log_probs, correct_byte):
-    """Compute the rank of the correct key byte."""
-    sorted_indices = np.argsort(log_probs)[::-1]
-    rank = np.where(sorted_indices == correct_byte)[0][0] + 1
-    return rank
-
-def plot_byte_convergence(n_traces_list, avg_ranks_list, save_path):
-    """Plot convergence of key byte ranks."""
-    fig, axes = plt.subplots(2, 4, figsize=(20, 10))
-    axes = axes.flatten()
-    for byte_idx in range(8):
-        ax = axes[byte_idx]
-        ax.plot(n_traces_list, avg_ranks_list[byte_idx], marker='o', linestyle='-')
-        ax.set_xscale('log')
-        ax.set_title(f'Key Byte {byte_idx} (Bits {127 - 8*byte_idx}-{120 - 8*byte_idx})')
-        ax.set_xlabel('Number of Traces (log scale)')
-        ax.set_ylabel('Average Rank')
-        ax.set_ylim(0, 256)
-        ax.grid(True)
-    plt.tight_layout()
-    plt.savefig(save_path)
-    plt.close()
-
-def run_bytes_convergence(model_type, model_path, data_path, save_dir, logger):
-    """Run key bytes convergence analysis."""
-    logger.info("Starting key bytes convergence analysis")
-    
-    # Load model
-    model = load_model(model_type, model_path)
-    
-    # Load data
-    power_traces, keys, initial_states = load_data(data_path)
-    n_traces_total = len(power_traces)
-    
-    # Extract the fixed key and its bytes
-    correct_key = keys[0]
-    correct_key_bytes = np.frombuffer(correct_key, dtype=np.uint8)[:8]
-    
-    # Normalize power traces
-    mean, std = compute_norm_params(power_traces)
-    power_traces_norm = normalize(power_traces, mean, std)
-    traces_tensor = torch.tensor(power_traces_norm, dtype=torch.float32).unsqueeze(1)
-    
-    # DIZY parameters
-    variant = Variant.DIZY_128
-    round_constant = gen_round_constants()[0]
-    
-    # Run inference
-    all_probs = run_inference(model, traces_tensor)
-    
-    # Compute log key bits probs
-    all_log_key_bits_probs = compute_all_log_key_bits_probs(all_probs, initial_states, round_constant, variant)
-    
-    # Define trace list and repeats
-    n_traces_list = [1, 10, 50, 100, 500, 1000, 5000, 10000, 20000, 50000]
-    n_repeats = 5
-    
-    # Compute average ranks for each byte
-    avg_ranks_list = [[] for _ in range(8)]
-    for byte_idx in range(8):
-        groups = list(range(4 * byte_idx, 4 * (byte_idx + 1)))
-        for n_traces in n_traces_list:
-            if n_traces > n_traces_total:
-                avg_ranks_list[byte_idx].append(np.nan)
-                continue
-            ranks = []
-            for _ in range(n_repeats):
-                indices = np.random.choice(n_traces_total, n_traces, replace=False)
-                log_key_bits_probs_subset = all_log_key_bits_probs[indices]
-                log_probs = compute_key_byte_log_probs(log_key_bits_probs_subset, groups)
-                correct_byte = correct_key_bytes[byte_idx]
-                rank = compute_byte_rank(log_probs, correct_byte)
-                ranks.append(rank)
-            avg_rank = np.mean(ranks)
-            avg_ranks_list[byte_idx].append(avg_rank)
-            logger.info(f"Byte {byte_idx}, {n_traces} traces, Avg Rank: {avg_rank:.2f}")
-    
-    # Plot and save
-    save_path = os.path.join(save_dir, 'key_byte_convergence.png')
-    plot_byte_convergence(n_traces_list, avg_ranks_list, save_path)
-    logger.info(f"Key bytes convergence plot saved to {save_path}")
-
-def run_analysis(latest_model_dir, analysis_type, variable_key, logger):
+def run_analysis(latest_model_dir, variable_key, logger):
     """Orchestrate the key convergence analysis and save results."""
     timestamp = os.path.basename(latest_model_dir)
     results_dir = os.path.join('results', 'analysis', timestamp)
@@ -339,11 +239,7 @@ def run_analysis(latest_model_dir, analysis_type, variable_key, logger):
     else:
         data_path = os.path.join(DATA_PROCESSED_DIR, 'extended_data.npy')
 
-    # Run the selected analysis types
-    if analysis_type in ["bits", "both"]:
-        logger.info("Running key bits convergence analysis")
-        run_bits_convergence(model_type, model_path, data_path, results_dir, logger)
-    if analysis_type in ["bytes", "both"]:
-        logger.info("Running key bytes convergence analysis")
-        run_bytes_convergence(model_type, model_path, data_path, results_dir, logger)
+    # Run convergence analysis
+    run_bits_convergence(model_type, model_path, data_path, results_dir, logger)
+
     logger.info(f"Key convergence analysis completed. Results saved in {results_dir}")

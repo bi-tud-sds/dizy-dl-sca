@@ -35,7 +35,6 @@ def main():
 
     # Analyze subcommand
     analyze_parser = subparsers.add_parser("analyze", help="Run key convergence analysis")
-    analyze_parser.add_argument("--analysis-type", choices=["bits", "bytes", "both"], default="bits", help="Type of key convergence analysis to run")
     analyze_parser.add_argument("--variable-key", action="store_true", help="Use variable-key test dataset for analysis")
 
     args = parser.parse_args()
@@ -103,7 +102,7 @@ def main():
         if latest_model_dir is None:
             logger.error("No model directories found.")
             return
-        analyze.run_analysis(latest_model_dir, args.analysis_type, args.variable_key, logger)
+        analyze.run_analysis(latest_model_dir, args.variable_key, logger)
 
     else:
         parser.print_help()
