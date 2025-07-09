@@ -59,10 +59,11 @@ This will compute and save various performance metrics and plots in the `results
 Runs key convergence analysis using the most recently trained model to assess how well the model can recover key bits or bytes with increasing number of traces.
 
 ```
-python main.py analyze [--variable-key]
+python main.py analyze [--models model-0-timestamp model-1-timestamp ][--variable-key]
 ```
 
 - `--variable-key`: Run analysis on variable-key test dataset (This dataset uses a different key from training keys)
+- `--models`: Run comparative convergence analysis on two models simultaneously
 
 The analysis results and plots are saved in the `results/analysis/<timestamp>/` directory.
 
