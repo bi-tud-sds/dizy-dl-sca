@@ -108,8 +108,29 @@ def plot_group_convergence(n_traces_list, avg_ranks_list, save_path):
     plt.savefig(save_path, dpi=300)
     plt.close()
 
+def plot_combined_convergence(n_traces_list, avg_ranks_list1, avg_ranks_list2, label1, label2, save_path):
+    """Plot combined convergence of two models for each group."""
+    fig, axes = plt.subplots(4, 8, figsize=(24, 12), sharex=True, sharey=True)
+    axes = axes.flatten()
+    for g in range(32):
+        ax = axes[g]
+        ax.plot(n_traces_list, avg_ranks_list1[g], marker='o', linestyle='-', color='b', label=label1)
+        ax.plot(n_traces_list, avg_ranks_list2[g], marker='o', linestyle='-', color='g', label=label2)
+        ax.set_title(f'Group {g}', fontsize=10)
+        ax.set_xscale('log')
+        ax.set_ylim(1, 4)
+        ax.axhline(y=2.5, color='r', linestyle='--', label='Random Guessing')
+        ax.grid(True)
+        ax.legend()
+    fig.text(0.5, 0.04, 'Number of Traces (log scale)', ha='center', va='center', fontsize=14)
+    fig.text(0.06, 0.5, 'Average Rank', ha='center', va='center', rotation='vertical', fontsize=14)
+    fig.suptitle('Convergence of 2-bit Key Groups - Comparison', fontsize=16)
+    plt.tight_layout(rect=[0.06, 0.04, 1, 0.96])
+    plt.savefig(save_path, dpi=300)
+    plt.close()
+
 def run_bits_convergence(model_type, model_path, data_path, save_dir, logger):
-    """Run key bits convergence analysis."""
+    """Run key bits convergence analysis and return convergence data."""
     logger.info("Starting key bits convergence analysis")
     
     # Load model
@@ -203,43 +224,54 @@ def run_bits_convergence(model_type, model_path, data_path, save_dir, logger):
     logger.info(f"Total number of converged groups: {total_converged}")
     logger.info(f"Convergence results saved to {csv_path}")
 
-def run_analysis(latest_model_dir, variable_key, logger):
-    """Orchestrate the key convergence analysis and save results."""
-    timestamp = os.path.basename(latest_model_dir)
-    results_dir = os.path.join('results', 'analysis', timestamp)
-    os.makedirs(results_dir, exist_ok=True)
+    return n_traces_list, avg_ranks_list
 
-    # Load metadata to determine model type
-    metadata_path = os.path.join(latest_model_dir, 'metadata.json')
-    try:
-        with open(metadata_path, 'r') as f:
-            metadata = json.load(f)
-        model_type = metadata['model']
-    except (FileNotFoundError, KeyError, json.JSONDecodeError) as e:
-        logger.error(f"Error loading metadata from {metadata_path}: {e}")
-        return
+def run_analysis(model_dirs, variable_key, logger):
+    """Orchestrate the key convergence analysis for one or two models and save results."""
+    results = []
+    for model_dir in model_dirs:
+        timestamp = os.path.basename(model_dir)
+        results_dir = os.path.join('results', 'analysis', timestamp)
+        os.makedirs(results_dir, exist_ok=True)
 
-    # Set correct model_path based on model_type
-    if model_type == "MultiHeadModel":
-        model_path = os.path.join(latest_model_dir, 'best_fine_tuned_model.pth')
-    elif model_type == "SeparateNetworksModel":
-        model_path = os.path.join(latest_model_dir, 'best_model.pth')
-    else:
-        logger.error(f"Unknown model type: {model_type}")
-        return
+        # Load metadata
+        metadata_path = os.path.join(model_dir, 'metadata.json')
+        try:
+            with open(metadata_path, 'r') as f:
+                metadata = json.load(f)
+            model_type = metadata['model']
+        except (FileNotFoundError, KeyError, json.JSONDecodeError) as e:
+            logger.error(f"Error loading metadata from {metadata_path}: {e}")
+            continue
 
-    # Check if the model file exists
-    if not os.path.exists(model_path):
-        logger.error(f"Model file not found: {model_path}")
-        return
+        # Set model_path
+        if model_type == "MultiHeadModel":
+            model_path = os.path.join(model_dir, 'best_fine_tuned_model.pth')
+        elif model_type == "SeparateNetworksModel":
+            model_path = os.path.join(model_dir, 'best_model.pth')
+        else:
+            logger.error(f"Unknown model type: {model_type}")
+            continue
 
-    # Set data path based on variable_key
-    if variable_key:
-        data_path = os.path.join(DATA_PROCESSED_DIR, 'extended_data_9.npy')
-    else:
-        data_path = os.path.join(DATA_PROCESSED_DIR, 'extended_data.npy')
+        if not os.path.exists(model_path):
+            logger.error(f"Model file not found: {model_path}")
+            continue
 
-    # Run convergence analysis
-    run_bits_convergence(model_type, model_path, data_path, results_dir, logger)
+        # Set data_path
+        if variable_key:
+            data_path = os.path.join(DATA_PROCESSED_DIR, 'extended_data_9.npy')
+        else:
+            data_path = os.path.join(DATA_PROCESSED_DIR, 'extended_data.npy')
 
-    logger.info(f"Key convergence analysis completed. Results saved in {results_dir}")
+        # Run convergence analysis
+        n_traces_list, avg_ranks_list = run_bits_convergence(model_type, model_path, data_path, results_dir, logger)
+        results.append((timestamp, n_traces_list, avg_ranks_list))
+
+    if len(results) == 2:
+        ts1, n_traces_list1, avg_ranks_list1 = results[0]
+        ts2, n_traces_list2, avg_ranks_list2 = results[1]
+        comparison_dir = os.path.join('results', 'analysis', f'comparison_{ts1}_{ts2}')
+        os.makedirs(comparison_dir, exist_ok=True)
+        save_path = os.path.join(comparison_dir, 'combined_convergence.png')
+        plot_combined_convergence(n_traces_list1, avg_ranks_list1, avg_ranks_list2, ts1, ts2, save_path)
+        logger.info(f"Combined convergence plot saved to {save_path}")
