@@ -47,10 +47,11 @@ Currently, only the "default" model type is implemented, which trains a multi-he
 Evaluates the most recently trained model (based on the timestamp of the model directory) on the test dataset.
 
 ```
-python main.py evaluate [--variable-key]
+python main.py evaluate [--models model-0-timestamp model-1-timestamp ] [--variable-key]
 ```
 
 - `--variable-key`: Evaluate model on variable-key test dataset (This dataset uses a different key from training keys)
+- `--models`: Run comparative evaluation for two models simultaneously
 
 This will compute and save various performance metrics and plots in the `results/evaluation/<timestamp>/` directory.
 
