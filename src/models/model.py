@@ -13,10 +13,12 @@ class SeparateNetworksModel(nn.Module):
         return nn.Sequential(
             nn.Conv1d(in_channels=1, out_channels=5, kernel_size=3, stride=1, padding=0),  # Output: (batch_size, 5, 148)
             nn.ReLU(),
+            nn.Dropout(0.2),  # Dropout with p=0.2
             nn.MaxPool1d(kernel_size=2, stride=2),  # Output: (batch_size, 5, 74)
             nn.Flatten(),  # Output: (batch_size, 5*74 = 370)
             nn.Linear(370, 32),  # Output: (batch_size, 32)
             nn.ReLU(),
+            nn.Dropout(0.5),  # Dropout with p=0.5
             nn.Linear(32, 32),  # Output: (batch_size, 32) - 32 classes for the 5-bit group
         )
 
