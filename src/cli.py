@@ -27,7 +27,6 @@ def main():
     train_parser = subparsers.add_parser("train", help="Train models")
     train_parser.add_argument("--model-type", choices=["MultiHeadModel", "SeparateNetworksModel"], default="MultiHeadModel", help="Model type. Default is MultiHeadModel.")
     train_parser.add_argument("--variable-key", action="store_true", help="Train model with variable-key dataset")
-    train_parser.add_argument("--group-idx", type=int, help="Group index for separate model")
 
     # Evaluate subcommand
     evaluate_parser = subparsers.add_parser("evaluate", help="Evaluate the most recent model")
