@@ -127,7 +127,6 @@ def plot_group_convergence(n_traces_list, avg_ranks_list, save_path, idx=None):
 def plot_combined_convergence(n_traces_list, avg_ranks_list1, avg_ranks_list2, label1, label2, save_path, idx=None):
     """Plot combined convergence of two models for each group or a specific group if idx is specified."""
     if idx is None:
-        print('foo')
         # Plot all 32 groups
         fig, axes = plt.subplots(4, 8, figsize=(24, 12), sharex=True, sharey=True)
         axes = axes.flatten()
@@ -146,7 +145,6 @@ def plot_combined_convergence(n_traces_list, avg_ranks_list1, avg_ranks_list2, l
         fig.suptitle('Convergence of 2-bit Key Groups - Comparison', fontsize=16)
         plt.tight_layout(rect=[0.06, 0.04, 1, 0.96])
     else:
-        print('bar')
         # Plot only the specified group
         fig, ax = plt.subplots(1, 1, figsize=(6, 4))
         ax.plot(n_traces_list, avg_ranks_list1[idx], marker='o', linestyle='-', color='b', label=label1)
