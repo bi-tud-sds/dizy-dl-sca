@@ -37,6 +37,7 @@ def main():
     analyze_parser = subparsers.add_parser("analyze", help="Run key convergence analysis")
     analyze_parser.add_argument("--variable-key", action="store_true", help="Use variable-key test dataset for analysis")
     analyze_parser.add_argument("--models", nargs=2, help="Two model timestamps to compare")
+    analyze_parser.add_argument("--idx", type=int, choices=range(0, 32), required=False, help="Run analysis for a specific 2-bit key group")
 
     args = parser.parse_args()
     logger = setup_logger(LOG_DIR, args.command)
@@ -123,7 +124,7 @@ def main():
                 if not os.path.exists(model_dir):
                     logger.error(f"Model directory not found: {model_dir}")
                     return
-        analyze.run_analysis(model_dirs, args.variable_key, logger)
+        analyze.run_analysis(model_dirs, args.variable_key, logger, args.idx)
 
     else:
         parser.print_help()

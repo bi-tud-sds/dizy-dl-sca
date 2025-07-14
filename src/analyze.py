@@ -89,47 +89,83 @@ def estimate_traces_for_convergence(all_log_key_bits_probs, correct_key_bits, gr
     logger.warning(f"Group {group_idx} did not converge within {n_traces_total} traces")
     return None  # Should not occur for convergent groups, but included as a safeguard
 
-def plot_group_convergence(n_traces_list, avg_ranks_list, save_path):
-    """Plot convergence of each group's rank."""
-    fig, axes = plt.subplots(4, 8, figsize=(24, 12), sharex=True, sharey=True)
-    axes = axes.flatten()
-    for g in range(32):
-        ax = axes[g]
-        ax.plot(n_traces_list, avg_ranks_list[g], marker='o', linestyle='-', color='b')
-        ax.set_title(f'Group {g}', fontsize=10)
+def plot_group_convergence(n_traces_list, avg_ranks_list, save_path, idx=None):
+    """Plot convergence of each group's rank or a specific group if idx is specified."""
+    if idx is None:
+        # Plot all 32 groups
+        fig, axes = plt.subplots(4, 8, figsize=(24, 12), sharex=True, sharey=True)
+        axes = axes.flatten()
+        for g in range(32):
+            ax = axes[g]
+            ax.plot(n_traces_list, avg_ranks_list[g], marker='o', linestyle='-', color='b')
+            ax.set_title(f'Group {g}', fontsize=10)
+            ax.set_xscale('log')
+            ax.set_ylim(1, 4)
+            ax.axhline(y=2.5, color='r', linestyle='--', label='Random Guessing')
+            ax.grid(True)
+        fig.text(0.5, 0.04, 'Number of Traces (log scale)', ha='center', va='center', fontsize=14)
+        fig.text(0.06, 0.5, 'Average Rank', ha='center', va='center', rotation='vertical', fontsize=14)
+        fig.suptitle('Convergence of 2-bit Key Groups', fontsize=16)
+        plt.tight_layout(rect=[0.06, 0.04, 1, 0.96])
+    else:
+        # Plot only the specified group
+        fig, ax = plt.subplots(1, 1, figsize=(6, 4))
+        ax.plot(n_traces_list, avg_ranks_list[idx], marker='o', linestyle='-', color='b')
+        ax.set_title(f'Group {idx}', fontsize=12)
         ax.set_xscale('log')
         ax.set_ylim(1, 4)
         ax.axhline(y=2.5, color='r', linestyle='--', label='Random Guessing')
         ax.grid(True)
-    fig.text(0.5, 0.04, 'Number of Traces (log scale)', ha='center', va='center', fontsize=14)
-    fig.text(0.06, 0.5, 'Average Rank', ha='center', va='center', rotation='vertical', fontsize=14)
-    fig.suptitle('Convergence of 2-bit Key Groups', fontsize=16)
-    plt.tight_layout(rect=[0.06, 0.04, 1, 0.96])
+        ax.set_xlabel('Number of Traces (log scale)', fontsize=12)
+        ax.set_ylabel('Average Rank', fontsize=12)
+        fig.suptitle(f'Convergence of 2-bit Key Group {idx}', fontsize=14)
+        plt.tight_layout()
+
     plt.savefig(save_path, dpi=300)
     plt.close()
 
-def plot_combined_convergence(n_traces_list, avg_ranks_list1, avg_ranks_list2, label1, label2, save_path):
-    """Plot combined convergence of two models for each group."""
-    fig, axes = plt.subplots(4, 8, figsize=(24, 12), sharex=True, sharey=True)
-    axes = axes.flatten()
-    for g in range(32):
-        ax = axes[g]
-        ax.plot(n_traces_list, avg_ranks_list1[g], marker='o', linestyle='-', color='b', label=label1)
-        ax.plot(n_traces_list, avg_ranks_list2[g], marker='o', linestyle='-', color='g', label=label2)
-        ax.set_title(f'Group {g}', fontsize=10)
+def plot_combined_convergence(n_traces_list, avg_ranks_list1, avg_ranks_list2, label1, label2, save_path, idx=None):
+    """Plot combined convergence of two models for each group or a specific group if idx is specified."""
+    if idx is None:
+        print('foo')
+        # Plot all 32 groups
+        fig, axes = plt.subplots(4, 8, figsize=(24, 12), sharex=True, sharey=True)
+        axes = axes.flatten()
+        for g in range(32):
+            ax = axes[g]
+            ax.plot(n_traces_list, avg_ranks_list1[g], marker='o', linestyle='-', color='b', label=label1)
+            ax.plot(n_traces_list, avg_ranks_list2[g], marker='o', linestyle='-', color='g', label=label2)
+            ax.set_title(f'Group {g}', fontsize=10)
+            ax.set_xscale('log')
+            ax.set_ylim(1, 4)
+            ax.axhline(y=2.5, color='r', linestyle='--', label='Random Guessing')
+            ax.grid(True)
+            ax.legend()
+        fig.text(0.5, 0.04, 'Number of Traces (log scale)', ha='center', va='center', fontsize=14)
+        fig.text(0.06, 0.5, 'Average Rank', ha='center', va='center', rotation='vertical', fontsize=14)
+        fig.suptitle('Convergence of 2-bit Key Groups - Comparison', fontsize=16)
+        plt.tight_layout(rect=[0.06, 0.04, 1, 0.96])
+    else:
+        print('bar')
+        # Plot only the specified group
+        fig, ax = plt.subplots(1, 1, figsize=(6, 4))
+        ax.plot(n_traces_list, avg_ranks_list1[idx], marker='o', linestyle='-', color='b', label=label1)
+        ax.plot(n_traces_list, avg_ranks_list2[idx], marker='o', linestyle='-', color='g', label=label2)
+        ax.set_title(f'Group {idx}', fontsize=12)
         ax.set_xscale('log')
         ax.set_ylim(1, 4)
         ax.axhline(y=2.5, color='r', linestyle='--', label='Random Guessing')
         ax.grid(True)
         ax.legend()
-    fig.text(0.5, 0.04, 'Number of Traces (log scale)', ha='center', va='center', fontsize=14)
-    fig.text(0.06, 0.5, 'Average Rank', ha='center', va='center', rotation='vertical', fontsize=14)
-    fig.suptitle('Convergence of 2-bit Key Groups - Comparison', fontsize=16)
-    plt.tight_layout(rect=[0.06, 0.04, 1, 0.96])
+        ax.set_xlabel('Number of Traces (log scale)', fontsize=12)
+        ax.set_ylabel('Average Rank', fontsize=12)
+        fig.suptitle(f'Convergence of 2-bit Key Group {idx} - Comparison', fontsize=14)
+        plt.tight_layout()
+
     plt.savefig(save_path, dpi=300)
     plt.close()
 
-def run_bits_convergence(model_type, model_path, data_path, save_dir, logger):
+def run_bits_convergence(model_type, model_path, data_path, save_dir, logger, idx=None):
     """Run key bits convergence analysis and return convergence data."""
     logger.info("Starting key bits convergence analysis")
     
@@ -183,8 +219,11 @@ def run_bits_convergence(model_type, model_path, data_path, save_dir, logger):
             logger.info(f"Group {g}, {n_traces} traces, Avg Rank: {avg_rank:.2f}")
     
     # Plot convergence
-    save_path = os.path.join(save_dir, 'group_convergence.png')
-    plot_group_convergence(n_traces_list, avg_ranks_list, save_path)
+    if idx:
+        save_path = os.path.join(save_dir, f'group_{idx}_convergence.png')
+    else:
+        save_path = os.path.join(save_dir, 'group_convergence.png')
+    plot_group_convergence(n_traces_list, avg_ranks_list, save_path, idx)
     logger.info(f"Key bits convergence plot saved to {save_path}")
 
     # Analyze convergence: average rank must be 1 at n_traces = 10000, 20000, 50000
@@ -226,7 +265,7 @@ def run_bits_convergence(model_type, model_path, data_path, save_dir, logger):
 
     return n_traces_list, avg_ranks_list
 
-def run_analysis(model_dirs, variable_key, logger):
+def run_analysis(model_dirs, variable_key, logger, idx=None):
     """Orchestrate the key convergence analysis for one or two models and save results."""
     results = []
     for model_dir in model_dirs:
@@ -264,7 +303,7 @@ def run_analysis(model_dirs, variable_key, logger):
             data_path = os.path.join(DATA_PROCESSED_DIR, 'extended_data.npy')
 
         # Run convergence analysis
-        n_traces_list, avg_ranks_list = run_bits_convergence(model_type, model_path, data_path, results_dir, logger)
+        n_traces_list, avg_ranks_list = run_bits_convergence(model_type, model_path, data_path, results_dir, logger, idx)
         results.append((timestamp, n_traces_list, avg_ranks_list))
 
     if len(results) == 2:
@@ -272,6 +311,9 @@ def run_analysis(model_dirs, variable_key, logger):
         ts2, n_traces_list2, avg_ranks_list2 = results[1]
         comparison_dir = os.path.join('results', 'analysis', f'comparison_{ts1}_{ts2}')
         os.makedirs(comparison_dir, exist_ok=True)
-        save_path = os.path.join(comparison_dir, 'combined_convergence.png')
-        plot_combined_convergence(n_traces_list1, avg_ranks_list1, avg_ranks_list2, ts1, ts2, save_path)
+        if idx:
+            save_path = os.path.join(comparison_dir, f'combined_convergence_group_{idx}.png')
+        else:
+            save_path = os.path.join(comparison_dir, f'combined_convergence.png')
+        plot_combined_convergence(n_traces_list1, avg_ranks_list1, avg_ranks_list2, ts1, ts2, save_path, idx)
         logger.info(f"Combined convergence plot saved to {save_path}")
