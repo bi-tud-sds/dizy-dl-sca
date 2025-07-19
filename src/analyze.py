@@ -298,7 +298,7 @@ def run_analysis(model_dirs, variable_key, logger, idx=None):
         if variable_key:
             data_path = os.path.join(DATA_PROCESSED_DIR, 'extended_data_9.npy')
         else:
-            data_path = os.path.join(DATA_PROCESSED_DIR, 'extended_data.npy')
+            data_path = os.path.join(DATA_PROCESSED_DIR, 'extended_analysis_data.npy')
 
         # Run convergence analysis
         n_traces_list, avg_ranks_list = run_bits_convergence(model_type, model_path, data_path, results_dir, logger, idx)
