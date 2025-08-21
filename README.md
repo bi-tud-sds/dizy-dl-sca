@@ -43,16 +43,14 @@ python main.py train [--model-type MultiHeadModel|SeparateNetworksModel] [--vari
 
 ### evaluate
 
-Evaluates the most recently trained model (based on the timestamp of the model directory) on the test dataset.
+Evaluate the most recent model.
 
 ```
-python main.py evaluate [--models model-0-timestamp model-1-timestamp ] [--variable-key]
+python main.py evaluate [--variable-key] [--models]
 ```
 
-- `--variable-key`: Evaluate model on variable-key test dataset (This dataset uses a different key from training keys)
-- `--models`: Run comparative evaluation for two models simultaneously
-
-This will compute and save various performance metrics and plots in the `results/evaluation/<timestamp>/` directory.
+- `--variable-key`: Evaluate model using variable-key test dataset
+- `--models`: Two model timestamps to compare
 
 ### analyze
 
