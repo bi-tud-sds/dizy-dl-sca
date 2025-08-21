@@ -12,7 +12,7 @@ MODELS_DIR = os.path.join(ROOT_DIR, 'models')
 RESULTS_DIR = os.path.join(ROOT_DIR, 'results')
 
 # Default hyperparameters
-BATCH_SIZE = 64
+BATCH_SIZE = 128
 LEARNING_RATE = 0.0001
 FINE_TUNE_LR = 0.00001
 NUM_EPOCHS = 100
