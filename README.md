@@ -22,12 +22,12 @@ python main.py download
 Preprocesses the raw data from a ChipWhisperer project.
 
 ```
-python main.py preprocess [--proj-name PROJECT_NAME] [--variable-key] [--analyze-labels] [--plot-traces]
+python main.py preprocess [--small-dataset] [--variable-key] [--analyze-labels] [--plot-traces]
 ```
 
-- `--proj-name`: Name of the ChipWhisperer project directory (default: "FIXED_IV_RANDOM_STATE_KEY_0")
-- `--variable-key`: Process all raw ChipWhisperer projects with variable secret keys
-- `--analyze-labels`: Analyze and log the distribution of labels
+- `--small-dataset`: Limit processing to the first 100K power traces. Only available for fixed-key dataset
+- `--variable-key`: Process all ten collected datasets with variable keys
+- `--analyze-labels`: Analyze label distribution
 - `--plot-traces`: Plot sample power traces
 
 ### train
