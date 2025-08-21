@@ -32,15 +32,14 @@ python main.py preprocess [--small-dataset] [--variable-key] [--analyze-labels] 
 
 ### train
 
-Trains the deep learning model.
+Train models.
 
 ```
-python main.py train [--model-type default] [--variable-key]
+python main.py train [--model-type MultiHeadModel|SeparateNetworksModel] [--variable-key]
 ```
 
+- `--model-type`: Model type. Default is MultiHeadModel.
 - `--variable-key`: Train model on a variable-key dataset
-
-Currently, only the "default" model type is implemented, which trains a multi-head model for all 32 groups.
 
 ### evaluate
 
