@@ -1,6 +1,6 @@
 # DIZY Side-Channel Attack using Deep Learning
 
-This project implements a deep learning-based side-channel attack on the DIZY stream cipher. It uses power traces captured from a ChipWhisperer setup to train a multi-head neural network that predicts intermediate values, which can then be used to recover the secret key.
+This project implements a deep learning-based side-channel attack on the DIZY stream cipher. It uses power traces captured from a ChipWhisperer setup to train Convolutional Neural Networks (CNNs) that predict intermediate values, which can then be used to recover the secret key.
 
 ## Usage
 
@@ -79,13 +79,3 @@ You can install the required Python packages using:
 ```
 pip install -r requirements.txt
 ```
-
-## Project Overview
-
-The attack targets the first round of the DIZY stream cipher. By predicting the 5-bit outputs of the S-boxes for each of the 32 groups in the intermediate state, we can recover information about the key bits.
-
-The deep learning model is a multi-head neural network where each head corresponds to one of the 32 groups. The model is trained on power traces labeled with the true S-box outputs.
-
-After training, the model can be used to predict the S-box outputs for new traces, and through key hypothesis testing, recover the key bits.
-
-The analysis phase simulates the key recovery process by computing the rank of the correct key bits or bytes as the number of traces increases.
