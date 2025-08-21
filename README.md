@@ -54,16 +54,15 @@ python main.py evaluate [--variable-key] [--models]
 
 ### analyze
 
-Runs key convergence analysis using the most recently trained model to assess how well the model can recover key bits or bytes with increasing number of traces.
+Runs key convergence analysis using the most recently trained model to assess how well the model can recover key parts with increasing number of traces.
 
 ```
-python main.py analyze [--models model-0-timestamp model-1-timestamp ][--variable-key]
+python main.py analyze [--variable-key] [--models model-0-timestamp model-1-timestamp] [--idx]
 ```
 
-- `--variable-key`: Run analysis on variable-key test dataset (This dataset uses a different key from training keys)
-- `--models`: Run comparative convergence analysis on two models simultaneously
-
-The analysis results and plots are saved in the `results/analysis/<timestamp>/` directory.
+- `--variable-key`: Use variable-key test dataset for analysis
+- `--models`: Two model timestamps to compare
+- `--idx`: Run analysis for a specific 2-bit key group
 
 ## Requirements
 
